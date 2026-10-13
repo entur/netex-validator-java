@@ -2,8 +2,8 @@ package org.entur.netex.validation.test.jaxb.support;
 
 import jakarta.xml.bind.JAXBElement;
 import javax.xml.namespace.QName;
+import org.entur.netex2.model.VersionOfObjectRefStructure;
 import org.jspecify.annotations.NonNull;
-import org.rutebanken.netex.model.VersionOfObjectRefStructure;
 
 /**
  * Utility functions to map JAXB objects.

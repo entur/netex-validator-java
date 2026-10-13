@@ -1,9 +1,9 @@
 package org.entur.netex.validation.validator.jaxb.support;
 
 import jakarta.xml.bind.JAXBElement;
+import org.entur.netex2.model.DatedServiceJourney;
+import org.entur.netex2.model.VehicleJourneyRefStructure;
 import org.jspecify.annotations.Nullable;
-import org.rutebanken.netex.model.DatedServiceJourney;
-import org.rutebanken.netex.model.VehicleJourneyRefStructure;
 
 public class DatedServiceJourneyUtils {
 

@@ -1,10 +1,10 @@
 package org.entur.netex.validation.validator.model;
 
 import java.util.Objects;
+import org.entur.netex2.model.AllPublicTransportModesEnumeration;
+import org.entur.netex2.model.StopPlace;
+import org.entur.netex2.model.TransportSubmodeStructure;
 import org.jspecify.annotations.Nullable;
-import org.rutebanken.netex.model.AllPublicTransportModesEnumeration;
-import org.rutebanken.netex.model.StopPlace;
-import org.rutebanken.netex.model.TransportSubmodeStructure;
 
 /**
  * A pair of mode and sub-mode.
