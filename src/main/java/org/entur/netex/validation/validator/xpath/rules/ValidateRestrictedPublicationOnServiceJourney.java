@@ -1,15 +1,20 @@
 package org.entur.netex.validation.validator.xpath.rules;
 
-import static org.rutebanken.netex.model.BusSubmodeEnumeration.SCHOOL_BUS;
+import static org.entur.netex2.model.BusSubmodeEnumeration.SCHOOL_BUS;
 
 import org.entur.netex.validation.validator.Severity;
-import org.rutebanken.netex.model.PublicationEnumeration;
 
 /**
  * Validate that a ServiceJourney with publication="restricted" is a school bus service.
  * The transport submode is read on the ServiceJourney if it overrides it, otherwise on the Line.
  */
 public class ValidateRestrictedPublicationOnServiceJourney extends ValidateNotExist {
+
+  /**
+   * The publication attribute (and its PublicationEnumeration) was removed in NeTEx 2.0,
+   * so the value is hardcoded. The rule only matches NeTEx 1.x documents.
+   */
+  private static final String PUBLICATION_RESTRICTED = "restricted";
 
   public static final String CODE_SERVICE_JOURNEY_18 = "SERVICE_JOURNEY_18";
 
@@ -19,7 +24,7 @@ public class ValidateRestrictedPublicationOnServiceJourney extends ValidateNotEx
   public ValidateRestrictedPublicationOnServiceJourney() {
     super(
       "vehicleJourneys/ServiceJourney[@publication = '" +
-      PublicationEnumeration.RESTRICTED.value() +
+      PUBLICATION_RESTRICTED +
       "' and not((if (TransportSubmode) then TransportSubmode else " +
       LINE_TRANSPORT_SUBMODE +
       ")/BusSubmode = '" +
