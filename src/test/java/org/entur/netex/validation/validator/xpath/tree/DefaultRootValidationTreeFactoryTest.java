@@ -1,5 +1,6 @@
 package org.entur.netex.validation.validator.xpath.tree;
 
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_1;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_4;
@@ -16,6 +17,8 @@ import org.entur.netex.validation.validator.ValidationIssue;
 import org.entur.netex.validation.validator.xpath.ValidationTree;
 import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class DefaultRootValidationTreeFactoryTest {
 
@@ -553,5 +556,165 @@ ${PASSENGER_CAPACITIES}
       .ofNetexFragment(fragment)
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_8);
+  }
+
+  private static final String NETEX_FRAGMENT_ASSIGNMENTS =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.16:NO-NeTEx-networktimetable:1.5">
+    <dataObjects>
+        <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+            <frames>
+              <ServiceFrame id="ENT:ServiceFrame:1" version="1">
+                <stopAssignments>
+                  <PassengerStopAssignment id="ENT:PassengerStopAssignment:1" version="1" order="${ORDER_1}"/>
+                  <PassengerStopAssignment id="ENT:PassengerStopAssignment:2" version="1" order="${ORDER_2}"/>
+                </stopAssignments>
+                <noticeAssignments>
+                  <NoticeAssignment id="ENT:NoticeAssignment:1" version="1" order="${ORDER_3}"/>
+                </noticeAssignments>
+              </ServiceFrame>
+              <ServiceCalendarFrame id="ENT:ServiceCalendarFrame:1" version="1">
+                <dayTypeAssignments>
+                  <DayTypeAssignment id="ENT:DayTypeAssignment:1" version="1" order="${ORDER_4}"/>
+                  <DayTypeAssignment id="ENT:DayTypeAssignment:2" version="1"/>
+                </dayTypeAssignments>
+              </ServiceCalendarFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>
+        """;
+
+  @Test
+  void testAssignmentOrderLowerThanOneReportedForEachElement() {
+    List<ValidationIssue> validationIssues = validateAssignmentOrder("1", "0", "-1", "0");
+
+    assertEquals(3, validationIssues.size());
+    assertEquals(
+      List.of(
+        "ENT:PassengerStopAssignment:2",
+        "ENT:NoticeAssignment:1",
+        "ENT:DayTypeAssignment:1"
+      ),
+      validationIssues
+        .stream()
+        .map(validationIssue -> validationIssue.dataLocation().getObjectId())
+        .toList()
+    );
+    ValidationIssue validationIssue = validationIssues.get(0);
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_1, validationIssue.rule().code());
+    assertEquals(Severity.WARNING, validationIssue.rule().severity());
+    assertEquals(
+      "Order attribute lower than 1, which NeTEx 2.0 rejects",
+      validationIssue.message()
+    );
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "0", "-5" })
+  void testSingleAssignmentOrderLowerThanOne(String order) {
+    List<ValidationIssue> validationIssues = validateAssignmentOrder(
+      "1",
+      "2",
+      "3",
+      order
+    );
+
+    assertEquals(1, validationIssues.size());
+    assertEquals(
+      "ENT:DayTypeAssignment:1",
+      validationIssues.get(0).dataLocation().getObjectId()
+    );
+  }
+
+  @Test
+  void testAssignmentOrderGreaterThanOrEqualToOne() {
+    List<ValidationIssue> validationIssues = validateAssignmentOrder("1", "2", "1", "10");
+    assertTrue(validationIssues.isEmpty());
+  }
+
+  private static final String NETEX_FRAGMENT_ORDERED_ELEMENT =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.16:NO-NeTEx-networktimetable:1.5">
+    <dataObjects>
+        <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+            <frames>
+              <ServiceFrame id="ENT:ServiceFrame:1" version="1">
+                <${ELEMENT} order="${ORDER}"/>
+              </ServiceFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>
+        """;
+
+  /**
+   * Elements other than assignments whose order becomes an xsd:positiveInteger in NeTEx 2.0.
+   */
+  @ParameterizedTest
+  @ValueSource(
+    strings = {
+      "AlternativeName",
+      "AlternativeText",
+      "JourneyPart",
+      "PointOnLinkRef",
+      "VehicleQuayAlignment",
+    }
+  )
+  void testNonAssignmentOrderLowerThanOne(String element) {
+    List<ValidationIssue> validationIssues = validateOrderedElement(element, "0");
+
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_1, validationIssues.get(0).rule().code());
+  }
+
+  /**
+   * Elements whose order is not an xsd:positiveInteger in NeTEx 2.0.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = { "Via", "PathInstruction", "RechargingStep" })
+  void testOrderLowerThanOneIgnoredWhenAllowedInNetex2(String element) {
+    assertTrue(validateOrderedElement(element, "0").isEmpty());
+  }
+
+  @Test
+  void testNonAssignmentOrderGreaterThanOrEqualToOne() {
+    assertTrue(validateOrderedElement("AlternativeName", "1").isEmpty());
+  }
+
+  private static List<ValidationIssue> validateOrderedElement(
+    String element,
+    String order
+  ) {
+    String fragment = NETEX_FRAGMENT_ORDERED_ELEMENT
+      .replace("${ELEMENT}", element)
+      .replace("${ORDER}", order);
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(fragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_1);
+  }
+
+  private static List<ValidationIssue> validateAssignmentOrder(
+    String order1,
+    String order2,
+    String order3,
+    String order4
+  ) {
+    String fragment = NETEX_FRAGMENT_ASSIGNMENTS
+      .replace("${ORDER_1}", order1)
+      .replace("${ORDER_2}", order2)
+      .replace("${ORDER_3}", order3)
+      .replace("${ORDER_4}", order4);
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(fragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_1);
   }
 }
