@@ -4,6 +4,7 @@ import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidat
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_4;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_5;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_7;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_8;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_VERSION_NON_NUMERIC;
@@ -716,5 +717,46 @@ ${PASSENGER_CAPACITIES}
       .ofNetexFragment(fragment)
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_1);
+  }
+
+  @Test
+  void testUnresolvedDataSourceRefAttribute() {
+    List<ValidationIssue> validationIssues = validateDataSourceRefAttribute("");
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_5, validationIssues.get(0).rule().code());
+  }
+
+  @Test
+  void testResolvedDataSourceRefAttribute() {
+    assertTrue(
+      validateDataSourceRefAttribute(
+        """
+        <ResourceFrame id="ENT:ResourceFrame:1" version="1">
+          <dataSources>
+            <DataSource id="ENT:DataSource:1" version="1"/>
+          </dataSources>
+        </ResourceFrame>
+        """
+      )
+        .isEmpty()
+    );
+  }
+
+  private static List<ValidationIssue> validateDataSourceRefAttribute(
+    String resourceFrame
+  ) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    String netexFragment = NETEX_FRAGMENT_VALID
+      .replace(
+        "<Line id=\"ENT:Line:2_1\" version=\"2223\">",
+        "<Line id=\"ENT:Line:2_1\" version=\"2223\" dataSourceRef=\"ENT:DataSource:1\">"
+      )
+      .replace("<frames>", "<frames>" + resourceFrame);
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(netexFragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_5);
   }
 }

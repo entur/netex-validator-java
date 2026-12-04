@@ -2,6 +2,7 @@ package org.entur.netex.validation.validator.xpath.tree;
 
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.xpath.ValidationTreeFactory;
+import org.entur.netex.validation.validator.xpath.rules.ValidateDataSourceRefAttribute;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDataSourceRefInSameFile;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedIdAndVersionInOrderedElements;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
@@ -52,6 +53,12 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
     ValidateDataSourceRefInSameFile.CODE;
 
   /**
+   * See {@link ValidateDataSourceRefAttribute}.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_5 =
+    ValidateDataSourceRefAttribute.CODE;
+
+  /**
    * From NeTEx 1.15 onwards, including 2.0, VehicleType uses the element order of
    * TransportTypePropertiesGroup, where EuroClass comes before ReversingDirection and
    * SelfPropelled. The order of VehicleTypePropertiesGroup, used in 1.13 and 1.14, places
@@ -98,6 +105,7 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
         )
       )
       .withRule(new ValidateDataSourceRefInSameFile())
+      .withRule(new ValidateDataSourceRefAttribute())
       .withRule(
         new ValidateNotExist(
           ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled]]",
