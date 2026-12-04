@@ -43,7 +43,7 @@ env:
 
 jobs:
   get-release-version:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       version: ${{ steps.get_version.outputs.version }}
     steps:
@@ -70,7 +70,7 @@ jobs:
     name: Create release tag
     needs: get-release-version
     if: ${{ !inputs.skip_publish }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
@@ -98,7 +98,7 @@ jobs:
     name: Publish to Maven Central
     needs: [get-release-version, create-tag]
     if: ${{ !inputs.skip_publish }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     env:
@@ -158,7 +158,7 @@ jobs:
       needs.get-release-version.result == 'success' &&
       (needs.create-tag.result == 'success' || needs.create-tag.result == 'skipped') &&
       (needs.publish-release.result == 'success' || needs.publish-release.result == 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
@@ -189,7 +189,7 @@ jobs:
       always() &&
       needs.get-release-version.result == 'success' &&
       needs.merge-release-to-base.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
