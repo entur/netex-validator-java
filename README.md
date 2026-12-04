@@ -245,7 +245,7 @@ The NeTEx validator library comes with the following rule set by default:
 | SERVICE_JOURNEY_16                       |                             ServiceJourney multiple versions                             |
 | SERVICE_JOURNEY_17                       |                      Non-unique NeTEx id for TimetabledPassingTime                       |
 | SERVICE_JOURNEY_18                       |                 ServiceJourney restricted publication on non-school bus                  |
-| SERVICE_JOURNEY_19                       |                 ServiceJourney school bus without restricted publication                 |
+| SERVICE_JOURNEY_19                       |                   ServiceJourney school bus open to the general public                   |
 | SERVICE_JOURNEY_2                        |                           ServiceJourney illegal element Call                            |
 | SERVICE_JOURNEY_3                        |                       ServiceJourney missing element PassingTimes                        |
 | SERVICE_JOURNEY_4                        |                       ServiceJourney missing arrival and departure                       |

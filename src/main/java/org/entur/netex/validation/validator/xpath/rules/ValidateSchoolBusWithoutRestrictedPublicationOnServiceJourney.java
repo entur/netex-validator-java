@@ -58,14 +58,13 @@ public class ValidateSchoolBusWithoutRestrictedPublicationOnServiceJourney
     super(
       XPATH,
       CODE_SERVICE_JOURNEY_19,
-      "ServiceJourney school bus without restricted publication",
-      "ServiceJourney with transport submode " +
+      "ServiceJourney school bus open to the general public",
+      "Transport submode " +
       SCHOOL_BUS +
-      " is not marked publication=\"restricted\" and will be published to the general public. " +
+      " is reserved for school routes that are not open to the general public. " +
       "Use the transport submode " +
       SCHOOL_AND_PUBLIC_SERVICE_BUS +
-      " if the service is open to the general public, " +
-      "otherwise set publication=\"restricted\" on the ServiceJourney",
+      " if the general public may travel on this ServiceJourney",
       Severity.WARNING
     );
   }
