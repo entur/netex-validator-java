@@ -29,11 +29,11 @@ env:
 
 jobs:
   get-hotfix-version:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       version: ${{ steps.get_version.outputs.version }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.hotfix_branch }}
           fetch-depth: 0
@@ -56,11 +56,11 @@ jobs:
     name: Create hotfix tag
     needs: get-hotfix-version
     if: ${{ !inputs.skip_publish }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.hotfix_branch }}
           fetch-depth: 0
@@ -84,7 +84,7 @@ jobs:
     name: Publish to Maven Central
     needs: [get-hotfix-version, create-tag]
     if: ${{ !inputs.skip_publish }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     env:
@@ -97,7 +97,7 @@ jobs:
       JRELEASER_UPDATE: true
       JRELEASER_GIT_ROOT_SEARCH: true
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           ref: v${{ needs.get-hotfix-version.outputs.version }}
           fetch-depth: 0
@@ -145,11 +145,11 @@ jobs:
       needs.get-hotfix-version.result == 'success' &&
       (needs.create-tag.result == 'success' || needs.create-tag.result == 'skipped') &&
       (needs.publish-hotfix.result == 'success' || needs.publish-hotfix.result == 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           ref: main
           fetch-depth: 0

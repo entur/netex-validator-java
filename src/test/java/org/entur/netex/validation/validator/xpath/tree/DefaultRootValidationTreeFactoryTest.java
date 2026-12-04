@@ -1,5 +1,8 @@
 package org.entur.netex.validation.validator.xpath.tree;
 
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_4;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_7;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_8;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_VERSION_NON_NUMERIC;
@@ -209,6 +212,227 @@ ${VEHICLE_TYPES}
       .ofNetexFragment(fragment)
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_7);
+  }
+
+  private static final String NETEX_FRAGMENT_DUPLICATED_ID_AND_VERSION =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.16:NO-NeTEx-networktimetable:1.5">
+    <dataObjects>
+        <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+            <frames>
+              <ServiceCalendarFrame id="ENT:ServiceCalendarFrame:1" version="1">
+                <dayTypeAssignments>
+                  <DayTypeAssignment id="ENT:DayTypeAssignment:1" version="1" order="1"/>
+                  <DayTypeAssignment id="ENT:DayTypeAssignment:${ID_2}" version="1" order="2"/>
+                </dayTypeAssignments>
+              </ServiceCalendarFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>
+        """;
+
+  @Test
+  void testDuplicatedIdAndVersionInOrderedElements() {
+    List<ValidationIssue> validationIssues = validateDuplicatedIdAndVersion("1");
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_2, validationIssues.get(0).rule().code());
+  }
+
+  @Test
+  void testDistinctIdsInOrderedElements() {
+    assertTrue(validateDuplicatedIdAndVersion("2").isEmpty());
+  }
+
+  private static List<ValidationIssue> validateDuplicatedIdAndVersion(String id2) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(NETEX_FRAGMENT_DUPLICATED_ID_AND_VERSION.replace("${ID_2}", id2))
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_2);
+  }
+
+  private static final String NETEX_FRAGMENT_PUBLICATION =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.15:NO-NeTEx-networktimetable:1.5">
+  <dataObjects>
+    <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+      <frames>
+        <ServiceFrame id="ENT:ServiceFrame:1" version="1">
+          <lines>
+            <Line id="ENT:Line:1" version="1"${LINE_PUBLICATION}/>
+          </lines>
+        </ServiceFrame>
+        <TimetableFrame id="ENT:TimetableFrame:1" version="1">
+          <vehicleJourneys>
+            <ServiceJourney id="ENT:ServiceJourney:1" version="1"${SERVICE_JOURNEY_1_PUBLICATION}/>
+            <ServiceJourney id="ENT:ServiceJourney:2" version="1"${SERVICE_JOURNEY_2_PUBLICATION}/>
+          </vehicleJourneys>
+        </TimetableFrame>
+      </frames>
+    </CompositeFrame>
+  </dataObjects>
+</PublicationDelivery>
+""";
+
+  private static final String PUBLIC = " publication=\"public\"";
+  private static final String RESTRICTED = " publication=\"restricted\"";
+
+  @Test
+  void testNoPublicationAttribute() {
+    assertTrue(validatePublicationAttribute(publicationFragment("", "", "")).isEmpty());
+  }
+
+  @Test
+  void testPublicationAttribute() {
+    String netexFragment = publicationFragment("", PUBLIC, "");
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(netexFragment);
+
+    assertEquals(1, validationIssues.size());
+    ValidationIssue validationIssue = validationIssues.get(0);
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_3, validationIssue.rule().code());
+    assertEquals(Severity.WARNING, validationIssue.rule().severity());
+    assertEquals(
+      "Publication attribute, which NeTEx 2.0 does not define",
+      validationIssue.message()
+    );
+    // the issue is located at the element that carries the attribute
+    assertEquals("ENT:ServiceJourney:1", validationIssue.dataLocation().getObjectId());
+    assertEquals(
+      lineOf(netexFragment, "ENT:ServiceJourney:1\""),
+      validationIssue.dataLocation().getLineNumber()
+    );
+  }
+
+  @Test
+  void testPublicationAttributeOnEachElement() {
+    String netexFragment = publicationFragment(PUBLIC, PUBLIC, RESTRICTED);
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(netexFragment);
+
+    assertEquals(
+      List.of("ENT:Line:1", "ENT:ServiceJourney:1", "ENT:ServiceJourney:2"),
+      validationIssues.stream().map(issue -> issue.dataLocation().getObjectId()).toList()
+    );
+    assertEquals(
+      List.of(
+        lineOf(netexFragment, "ENT:Line:1\""),
+        lineOf(netexFragment, "ENT:ServiceJourney:1\""),
+        lineOf(netexFragment, "ENT:ServiceJourney:2\"")
+      ),
+      validationIssues
+        .stream()
+        .map(issue -> issue.dataLocation().getLineNumber())
+        .toList()
+    );
+  }
+
+  /**
+   * publication="restricted" is still needed in NeTEx 1.x (SERVICE_JOURNEY_18), but it is not
+   * defined in NeTEx 2.0 either.
+   */
+  @Test
+  void testRestrictedPublicationAttribute() {
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(
+      publicationFragment("", "", RESTRICTED)
+    );
+
+    assertEquals(1, validationIssues.size());
+    assertEquals(
+      "ENT:ServiceJourney:2",
+      validationIssues.get(0).dataLocation().getObjectId()
+    );
+  }
+
+  @Test
+  void testPublicationAttributeOnElementWithoutId() {
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(
+      publicationFragment("", "", "")
+        .replace("<lines>", "<lines>\n            <Line version=\"1\"" + PUBLIC + "/>")
+    );
+
+    assertEquals(1, validationIssues.size());
+    assertEquals("(N/A)", validationIssues.get(0).dataLocation().getObjectId());
+  }
+
+  private static List<ValidationIssue> validatePublicationAttribute(
+    String netexFragment
+  ) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(netexFragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_3);
+  }
+
+  private static String publicationFragment(
+    String linePublication,
+    String serviceJourney1Publication,
+    String serviceJourney2Publication
+  ) {
+    return NETEX_FRAGMENT_PUBLICATION
+      .replace("${LINE_PUBLICATION}", linePublication)
+      .replace("${SERVICE_JOURNEY_1_PUBLICATION}", serviceJourney1Publication)
+      .replace("${SERVICE_JOURNEY_2_PUBLICATION}", serviceJourney2Publication);
+  }
+
+  /**
+   * 1-based number of the first line that contains the given text.
+   */
+  private static int lineOf(String netexFragment, String text) {
+    List<String> lines = netexFragment.lines().toList();
+    for (int i = 0; i < lines.size(); i++) {
+      if (lines.get(i).contains(text)) {
+        return i + 1;
+      }
+    }
+    throw new IllegalArgumentException(text + " not found");
+  }
+
+  @Test
+  void testDataSourceRefOutsideTheFile() {
+    List<ValidationIssue> validationIssues = validateDataSourceRef("");
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_4, validationIssues.get(0).rule().code());
+  }
+
+  @Test
+  void testDataSourceRefInTheFile() {
+    assertTrue(
+      validateDataSourceRef(
+        """
+        <ResourceFrame id="ENT:ResourceFrame:1" version="1">
+          <dataSources>
+            <DataSource id="ENT:DataSource:1" version="1"/>
+          </dataSources>
+        </ResourceFrame>
+        """
+      )
+        .isEmpty()
+    );
+  }
+
+  private static List<ValidationIssue> validateDataSourceRef(String resourceFrame) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    String netexFragment = NETEX_FRAGMENT_VALID.replace(
+      "<frames>",
+      """
+      <FrameDefaults>
+        <DefaultDataSourceRef ref="ENT:DataSource:1"/>
+      </FrameDefaults>
+      <frames>
+      """ +
+      resourceFrame
+    );
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(netexFragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_4);
   }
 
   private static final String NETEX_FRAGMENT_PASSENGER_CAPACITIES =

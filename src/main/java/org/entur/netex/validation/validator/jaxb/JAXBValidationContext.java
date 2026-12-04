@@ -2,13 +2,13 @@ package org.entur.netex.validation.validator.jaxb;
 
 import java.util.*;
 import java.util.function.Function;
-import javax.annotation.Nullable;
 import org.entur.netex.index.api.NetexEntitiesIndex;
 import org.entur.netex.validation.validator.DataLocation;
 import org.entur.netex.validation.validator.ValidationContext;
 import org.entur.netex.validation.validator.id.IdVersion;
 import org.entur.netex.validation.validator.jaxb.support.DatedServiceJourneyUtils;
 import org.entur.netex.validation.validator.model.*;
+import org.jspecify.annotations.Nullable;
 import org.rutebanken.netex.model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

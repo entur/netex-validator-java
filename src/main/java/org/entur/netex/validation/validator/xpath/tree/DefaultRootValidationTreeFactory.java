@@ -2,6 +2,8 @@ package org.entur.netex.validation.validator.xpath.tree;
 
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.xpath.ValidationTreeFactory;
+import org.entur.netex.validation.validator.xpath.rules.ValidateDataSourceRefInSameFile;
+import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedIdAndVersionInOrderedElements;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 
 /**
@@ -10,6 +12,35 @@ import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
 
   public static final String CODE_VERSION_NON_NUMERIC = "VERSION_NON_NUMERIC";
+
+  /**
+   * See {@link ValidateDuplicatedIdAndVersionInOrderedElements}.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_2 =
+    ValidateDuplicatedIdAndVersionInOrderedElements.CODE;
+
+  /**
+   * An element carries a publication attribute.
+   * <p>
+   * The publication attribute on VersionOfObjectStructure is an addition of the Entur NeTEx 1.x
+   * schema. It was rejected by CEN (NeTEx-CEN/NeTEx#899) and does not exist in NeTEx 2.0, so any
+   * element that carries it is invalid under 2.0, including publication="public", which is the
+   * default value and has no effect.
+   * <p>
+   * publication="restricted" is still needed in NeTEx 1.x to restrict the publication of school bus
+   * services (see {@link org.entur.netex.validation.validator.xpath.rules.ValidateRestrictedPublicationOnServiceJourney}).
+   * The message therefore only states that NeTEx 2.0 does not define the attribute, and does not
+   * ask for its removal.
+   * <p>
+   * One issue is reported for each element that carries the attribute.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_3 = "NETEX_2_COMPATIBILITY_3";
+
+  /**
+   * See {@link ValidateDataSourceRefInSameFile}.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_4 =
+    ValidateDataSourceRefInSameFile.CODE;
 
   /**
    * From NeTEx 1.15 onwards, including 2.0, VehicleType uses the element order of
@@ -38,6 +69,17 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
           Severity.WARNING
         )
       )
+      .withRule(new ValidateDuplicatedIdAndVersionInOrderedElements())
+      .withRule(
+        new ValidateNotExist(
+          ".//*[@publication]",
+          CODE_NETEX_2_COMPATIBILITY_3,
+          "NeTEx 2 compatibility - publication attribute",
+          "Publication attribute, which NeTEx 2.0 does not define",
+          Severity.WARNING
+        )
+      )
+      .withRule(new ValidateDataSourceRefInSameFile())
       .withRule(
         new ValidateNotExist(
           ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled]]",
