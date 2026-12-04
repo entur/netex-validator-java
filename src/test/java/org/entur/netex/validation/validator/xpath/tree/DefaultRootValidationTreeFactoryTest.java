@@ -1,6 +1,7 @@
 package org.entur.netex.validation.validator.xpath.tree;
 
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_7;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_VERSION_NON_NUMERIC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -249,5 +250,36 @@ ${VEHICLE_TYPES}
       .ofNetexFragment(NETEX_FRAGMENT_DUPLICATED_ID_AND_VERSION.replace("${ID_2}", id2))
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_2);
+  }
+
+  @Test
+  void testPublicationAttribute() {
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(
+      " publication=\"public\""
+    );
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_3, validationIssues.get(0).rule().code());
+  }
+
+  @Test
+  void testNoPublicationAttribute() {
+    assertTrue(validatePublicationAttribute("").isEmpty());
+  }
+
+  private static List<ValidationIssue> validatePublicationAttribute(
+    String publicationAttribute
+  ) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(
+        NETEX_FRAGMENT_VALID.replace(
+          "<Line id=\"ENT:Line:2_1\" version=\"2223\"",
+          "<Line id=\"ENT:Line:2_1\" version=\"2223\"" + publicationAttribute
+        )
+      )
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_3);
   }
 }
