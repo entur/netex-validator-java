@@ -181,6 +181,7 @@ The NeTEx validator library comes with the following rule set by default:
 | LINE_7                                   |                           Line missing Network or GroupOfLines                           |
 | LINE_8                                   |                       Invalid color coding length on Presentation                        |
 | LINE_9                                   |                        Invalid color coding value on Presentation                        |
+| NETEX_2_COMPATIBILITY_2                  |           NeTEx 2 compatibility - Duplicate id and version in ordered elements           |
 | NETEX_2_COMPATIBILITY_7                  |               NeTEx 2 compatibility - EuroClass position in VehicleType                  |
 | NETEX_ID_1                               |                             NeTEx ID duplicated across files                             |
 | NETEX_ID_10                              |                          Duplicate NeTEx ID across common files                          |
