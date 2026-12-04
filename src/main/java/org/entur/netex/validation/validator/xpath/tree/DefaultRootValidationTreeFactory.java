@@ -14,6 +14,15 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
   public static final String CODE_VERSION_NON_NUMERIC = "VERSION_NON_NUMERIC";
 
   /**
+   * In NeTEx 2.0, the order attribute changes from xsd:integer (or xsd:nonNegativeInteger) to
+   * xsd:positiveInteger on assignments and on most other ordered elements (AlternativeName,
+   * JourneyPart, PointOnLink references, ...): 0 and negative values are rejected.
+   * The only elements whose order is not a positive integer in NeTEx 2.0 are Via,
+   * PathInstruction and RechargingStep, which are therefore ignored.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_1 = "NETEX_2_COMPATIBILITY_1";
+
+  /**
    * See {@link ValidateDuplicatedIdAndVersionInOrderedElements}.
    */
   public static final String CODE_NETEX_2_COMPATIBILITY_2 =
@@ -66,6 +75,15 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
           CODE_VERSION_NON_NUMERIC,
           "Non-numeric NeTEx version",
           "Non-numeric NeTEx version",
+          Severity.WARNING
+        )
+      )
+      .withRule(
+        new ValidateNotExist(
+          ".//*[@order and number(@order) < 1 and not(self::n:Via or self::n:PathInstruction or self::n:RechargingStep)]",
+          CODE_NETEX_2_COMPATIBILITY_1,
+          "NeTEx 2 compatibility - Order attribute lower than 1",
+          "Order attribute lower than 1, which NeTEx 2.0 rejects",
           Severity.WARNING
         )
       )
