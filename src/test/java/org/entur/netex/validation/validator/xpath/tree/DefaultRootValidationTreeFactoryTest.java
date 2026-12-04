@@ -5,6 +5,7 @@ import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidat
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_4;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_5;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_6;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_7;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_8;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_9;
@@ -762,6 +763,103 @@ ${PASSENGER_CAPACITIES}
       .ofNetexFragment(fragment)
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_1);
+  }
+
+  private static final String NETEX_FRAGMENT_VEHICLES =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.16:NO-NeTEx-networktimetable:1.5">
+    <dataObjects>
+        <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+            <frames>
+              <ResourceFrame id="ENT:ResourceFrame:1" version="1">
+                <vehicles>
+${VEHICLES}
+                </vehicles>
+              </ResourceFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>
+        """;
+
+  @Test
+  void testTrainElementInVehicles() {
+    List<ValidationIssue> validationIssues = validateVehicles(
+      """
+      <TrainElement id="ENT:TrainElement:1" version="1"/>
+      """
+    );
+
+    assertEquals(1, validationIssues.size());
+    ValidationIssue validationIssue = validationIssues.get(0);
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_6, validationIssue.rule().code());
+    assertEquals(Severity.WARNING, validationIssue.rule().severity());
+    assertEquals(
+      "TrainElement is declared in ResourceFrame/vehicles. NeTEx 2.0 accepts only Vehicle there; TrainElement belongs in ResourceFrame/trainElementTypes",
+      validationIssue.message()
+    );
+    assertEquals("ENT:TrainElement:1", validationIssue.dataLocation().getObjectId());
+  }
+
+  @Test
+  void testOneIssuePerTrainElementInVehicles() {
+    List<ValidationIssue> validationIssues = validateVehicles(
+      """
+      <TrainElement id="ENT:TrainElement:1" version="1"/>
+      <Vehicle id="ENT:Vehicle:1" version="1"/>
+      <TrainElement id="ENT:TrainElement:2" version="1"/>
+      """
+    );
+
+    assertEquals(
+      List.of("ENT:TrainElement:1", "ENT:TrainElement:2"),
+      validationIssues
+        .stream()
+        .map(validationIssue -> validationIssue.dataLocation().getObjectId())
+        .toList()
+    );
+  }
+
+  @Test
+  void testVehicleInVehicles() {
+    List<ValidationIssue> validationIssues = validateVehicles(
+      """
+      <Vehicle id="ENT:Vehicle:1" version="1"/>
+      """
+    );
+
+    assertTrue(validationIssues.isEmpty());
+  }
+
+  @Test
+  void testTrainElementInTrainElementTypes() {
+    String fragment = NETEX_FRAGMENT_VEHICLES
+      .replace("${VEHICLES}", "<Vehicle id=\"ENT:Vehicle:1\" version=\"1\"/>")
+      .replace(
+        "</vehicles>",
+        """
+        </vehicles>
+        <trainElementTypes>
+          <TrainElement id="ENT:TrainElement:1" version="1"/>
+        </trainElementTypes>
+        """
+      );
+
+    assertTrue(validateFragment(fragment).isEmpty());
+  }
+
+  private static List<ValidationIssue> validateVehicles(String vehicles) {
+    return validateFragment(NETEX_FRAGMENT_VEHICLES.replace("${VEHICLES}", vehicles));
+  }
+
+  private static List<ValidationIssue> validateFragment(String fragment) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(fragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_6);
   }
 
   @Test
