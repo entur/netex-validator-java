@@ -22,5 +22,5 @@ jobs:
     with:
       release_version: ${{ inputs.release_version }}
       base_branch: ${{ inputs.base_branch }}
-      java_version: 17
+      java_version: 21
       java_distribution: temurin

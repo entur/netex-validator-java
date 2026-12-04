@@ -40,7 +40,7 @@ jobs:
 
       - uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
 
       - name: Get hotfix version
@@ -104,7 +104,7 @@ jobs:
 
       - uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
           cache: maven
 
