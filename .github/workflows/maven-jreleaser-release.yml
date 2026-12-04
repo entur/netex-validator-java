@@ -65,10 +65,6 @@ on:
         required: true
       SONATYPE_GPG_KEY_PASSWORD:
         required: true
-      ARTIFACTORY_AUTH_USER:
-        required: false
-      ARTIFACTORY_AUTH_TOKEN:
-        required: false
 
     outputs:
       version:
@@ -149,8 +145,6 @@ jobs:
         env:
           GHA_MAVENCENTRAL_VERSION_FILE_NAME: ${{ inputs.version_file_name}}
           GHA_MAVENCENTRAL_VERSION: ${{ inputs.version }}
-          JFROG_USER: ${{ secrets.ARTIFACTORY_AUTH_USER }}
-          JFROG_PASS: ${{ secrets.ARTIFACTORY_AUTH_TOKEN }}
         run: |
           mvn -B versions:set -f "$GHA_MAVENCENTRAL_VERSION_FILE_NAME" -DnewVersion="$GHA_MAVENCENTRAL_VERSION" -DgenerateBackupPoms=false -DprocessAllModules=true
 
@@ -166,8 +160,6 @@ jobs:
           gpg_public_key: ${{ secrets.SONATYPE_GPG_KEY_PUBLIC }}
           gpg_secret_key: ${{ secrets.SONATYPE_GPG_KEY }}
           gpg_passphrase: ${{ secrets.SONATYPE_GPG_KEY_PASSWORD }}
-          artifactory_user: ${{ secrets.ARTIFACTORY_AUTH_USER }}
-          artifactory_token: ${{ secrets.ARTIFACTORY_AUTH_TOKEN }}
 
       - name: Upload Build Reports
         if: failure()

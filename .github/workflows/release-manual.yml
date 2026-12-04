@@ -75,8 +75,6 @@ jobs:
           gpg_public_key: ${{ secrets.SONATYPE_GPG_KEY_PUBLIC }}
           gpg_secret_key: ${{ secrets.SONATYPE_GPG_KEY }}
           gpg_passphrase: ${{ secrets.SONATYPE_GPG_KEY_PASSWORD }}
-          artifactory_user: ${{ secrets.ARTIFACTORY_AUTH_USER }}
-          artifactory_token: ${{ secrets.ARTIFACTORY_AUTH_TOKEN }}
 
       - name: Upload Build Reports
         if: failure()

@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: true
+      skip_publish:
+        description: 'Skip tagging and Maven Central publish (use if the hotfix was already published but the cherry-pick to main failed)'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: hotfix-finish
@@ -50,6 +55,7 @@ jobs:
   create-tag:
     name: Create hotfix tag
     needs: get-hotfix-version
+    if: ${{ !inputs.skip_publish }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.1.0
@@ -75,6 +81,7 @@ jobs:
   publish-hotfix:
     name: Publish to Maven Central
     needs: [get-hotfix-version, create-tag]
+    if: ${{ !inputs.skip_publish }}
     runs-on: ubuntu-24.04
     env:
       JRELEASER_MAVENCENTRAL_URL: "https://central.sonatype.com/api/v1/publisher"
@@ -114,8 +121,6 @@ jobs:
           gpg_public_key: ${{ secrets.SONATYPE_GPG_KEY_PUBLIC }}
           gpg_secret_key: ${{ secrets.SONATYPE_GPG_KEY }}
           gpg_passphrase: ${{ secrets.SONATYPE_GPG_KEY_PASSWORD }}
-          artifactory_user: ${{ secrets.ARTIFACTORY_AUTH_USER }}
-          artifactory_token: ${{ secrets.ARTIFACTORY_AUTH_TOKEN }}
 
       - name: Upload Build Reports
         if: failure()
@@ -129,8 +134,13 @@ jobs:
 
   merge-to-base-branch:
     name: Cherry-pick hotfix to main
-    needs: [get-hotfix-version, publish-hotfix]
-    if: inputs.merge_to_main == true
+    needs: [get-hotfix-version, create-tag, publish-hotfix]
+    if: |
+      always() &&
+      inputs.merge_to_main == true &&
+      needs.get-hotfix-version.result == 'success' &&
+      (needs.create-tag.result == 'success' || needs.create-tag.result == 'skipped') &&
+      (needs.publish-hotfix.result == 'success' || needs.publish-hotfix.result == 'skipped')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.1.0
@@ -150,8 +160,8 @@ jobs:
 
           git fetch origin "$HOTFIX_BRANCH"
 
-          # Find all commits in the hotfix branch
-          HOTFIX_COMMITS=$(git log --reverse --pretty=format:"%H" "origin/$HOTFIX_BRANCH" --not "$(git merge-base origin/main "origin/$HOTFIX_BRANCH")")
+          # Find all non-merge commits in the hotfix branch
+          HOTFIX_COMMITS=$(git log --reverse --no-merges --pretty=format:"%H" "origin/$HOTFIX_BRANCH" --not "$(git merge-base origin/main "origin/$HOTFIX_BRANCH")")
 
           for commit in $HOTFIX_COMMITS; do
             SUBJECT=$(git log -n1 --format=%s "$commit")

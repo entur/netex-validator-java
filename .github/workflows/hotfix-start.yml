@@ -8,7 +8,7 @@ on:
         required: false
         type: string
       base_tag:
-        description: 'Base tag to create hotfix from (e.g., v12.1.4). Leave empty to use latest main.'
+        description: 'Base tag to create hotfix from (e.g., v12.1.4). Should always be set: if empty, the hotfix is created from main.'
         required: false
         type: string
 
