@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class XPathRuleValidatorTest {
 
@@ -463,5 +464,63 @@ class XPathRuleValidatorTest {
       )
       .toList();
     Assertions.assertEquals(expectedIssues, validationIssues.size());
+  }
+
+  /**
+   * A NeTEx 1.13 file where an element carries a publication attribute is valid against the 1.13
+   * XSD, but gives a NeTEx 2 compatibility warning.
+   */
+  @ParameterizedTest(name = "publication attribute=\"{0}\"")
+  @ValueSource(strings = { "", " publication=\"public\"" })
+  void testNetex2CompatibilityPublicationAttribute(String publicationAttribute)
+    throws IOException {
+    String operator = "<Operator version=\"0\" id=\"FLB:Operator:503\"";
+    String content;
+    try (InputStream inputStream = getClass().getResourceAsStream(TEST_SHARED_DATA)) {
+      Assertions.assertNotNull(inputStream);
+      content =
+        new String(inputStream.readAllBytes(), StandardCharsets.UTF_8)
+          .replace(operator, operator + publicationAttribute);
+    }
+    // make sure the replacement applied to the test file
+    Assertions.assertTrue(content.contains(operator + publicationAttribute));
+    byte[] contentAsBytes = content.getBytes(StandardCharsets.UTF_8);
+
+    // the file is valid against the NeTEx 1.13 XSD, even with a publication attribute
+    List<ValidationIssue> schemaValidationIssues = new NetexSchemaValidator(10)
+      .validate(
+        new NetexSchemaValidationContext(
+          TEST_SHARED_DATA_FILE_NAME,
+          "FLB",
+          contentAsBytes
+        )
+      );
+    Assertions.assertTrue(
+      schemaValidationIssues.isEmpty(),
+      schemaValidationIssues::toString
+    );
+
+    XdmNode document = netexXMLParser.parseByteArrayToXdmNode(contentAsBytes);
+    List<ValidationIssue> validationIssues = xPathRuleValidator
+      .validate(
+        new XPathRuleValidationContext(
+          document,
+          netexXMLParser,
+          "FLB",
+          TEST_SHARED_DATA_FILE_NAME
+        )
+      )
+      .stream()
+      .filter(validationIssue ->
+        validationIssue
+          .rule()
+          .code()
+          .equals(DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3)
+      )
+      .toList();
+    Assertions.assertEquals(
+      publicationAttribute.isEmpty() ? 0 : 1,
+      validationIssues.size()
+    );
   }
 }
