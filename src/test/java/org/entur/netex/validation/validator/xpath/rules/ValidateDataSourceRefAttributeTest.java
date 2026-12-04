@@ -1,8 +1,10 @@
 package org.entur.netex.validation.validator.xpath.rules;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.InputStream;
 import java.util.Arrays;
@@ -283,12 +285,31 @@ class ValidateDataSourceRefAttributeTest {
     );
   }
 
+  @Test
+  void keyrefSelectorIsLoaded() {
+    Set<String> keyrefSelector = ValidateDataSourceRefAttribute.KEYREF_SELECTOR;
+    assertEquals(458, keyrefSelector.size());
+    assertTrue(
+      keyrefSelector.containsAll(Set.of("Line", "ServiceJourney", "ValidBetween"))
+    );
+    assertFalse(keyrefSelector.contains("TimetabledPassingTime"));
+    // DataSource is checked by another keyref, DataSourceRef_AnyVersionedKeyRef
+    assertFalse(keyrefSelector.contains("DataSource"));
+  }
+
   /**
    * The list of element names in the resource file is the selector of the keyref
-   * DataSourceRef_AnyKeyRef in the NeTEx 2.0 XSD shipped with netex-java-model.
+   * DataSourceRef_AnyKeyRef in the NeTEx 2.0 XSD. The published netex-java-model 2.0.x does not
+   * ship the NeTEx 2.0 XSD: the test is skipped until it is on the classpath.
    */
   @Test
   void keyrefSelectorMatchesTheNetex2Xsd() throws Exception {
+    assumeTrue(
+      ValidateDataSourceRefAttributeTest.class.getClassLoader()
+        .getResource(NETEX_2_XSD) !=
+      null,
+      NETEX_2_XSD + " is not on the classpath"
+    );
     assertEquals(
       keyrefSelectorInNetex2Xsd(),
       ValidateDataSourceRefAttribute.KEYREF_SELECTOR
