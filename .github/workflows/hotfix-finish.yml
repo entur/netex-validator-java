@@ -1,0 +1,201 @@
+name: Hotfix Finish
+
+on:
+  workflow_dispatch:
+    inputs:
+      hotfix_branch:
+        description: 'Hotfix branch to finish (e.g., hotfix/12.1.4.1)'
+        required: true
+        type: string
+      merge_to_main:
+        description: 'Cherry-pick hotfix commits to main'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: hotfix-finish
+
+permissions:
+  contents: write
+
+env:
+  HOTFIX_BRANCH: ${{ inputs.hotfix_branch }}
+
+jobs:
+  get-hotfix-version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.get_version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          ref: ${{ inputs.hotfix_branch }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Get hotfix version
+        id: get_version
+        run: |
+          VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+          # Remove -SNAPSHOT if present
+          VERSION="${VERSION%-SNAPSHOT}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Hotfix version: $VERSION"
+
+  create-tag:
+    name: Create hotfix tag
+    needs: get-hotfix-version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          ref: ${{ inputs.hotfix_branch }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Create and push tag
+        env:
+          VERSION: ${{ needs.get-hotfix-version.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          echo "Creating tag: $TAG from branch $HOTFIX_BRANCH"
+          git tag -a "$TAG" -m "Hotfix $VERSION"
+          git push origin "$TAG"
+
+  publish-hotfix:
+    name: Publish to Maven Central
+    needs: [get-hotfix-version, create-tag]
+    runs-on: ubuntu-24.04
+    env:
+      JRELEASER_MAVENCENTRAL_URL: "https://central.sonatype.com/api/v1/publisher"
+      JRELEASER_DEPLOY_MAVEN_MAVENCENTRAL_ACTIVE: "RELEASE"
+      JRELEASER_DEPLOY_MAVEN_NEXUS2_ACTIVE: "SNAPSHOT"
+      JRELEASER_NEXUS2_URL: "https://ossrh-staging-api.central.sonatype.com/service/local"
+      JRELEASER_NEXUS2_SNAPSHOT_URL: "https://central.sonatype.com/repository/maven-snapshots"
+      JRELEASER_OVERWRITE: true
+      JRELEASER_UPDATE: true
+      JRELEASER_GIT_ROOT_SEARCH: true
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          ref: v${{ needs.get-hotfix-version.outputs.version }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          java-version: 17
+          distribution: temurin
+          cache: maven
+
+      - name: Install xmlstarlet
+        run: |
+          sudo rm -rf /var/lib/apt/lists/*
+          sudo apt-get update
+          sudo apt-get -y install xmlstarlet
+
+      - name: JReleaser Release to Maven Central
+        uses: entur/ror-gha-workflows/.github/actions/jreleaser-release@v1.4.3
+        with:
+          version: ${{ needs.get-hotfix-version.outputs.version }}
+          version_tag_prefix: v
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          sonatype_username: ${{ secrets.SONATYPE_AUTH_USER }}
+          sonatype_password: ${{ secrets.SONATYPE_AUTH_TOKEN }}
+          gpg_public_key: ${{ secrets.SONATYPE_GPG_KEY_PUBLIC }}
+          gpg_secret_key: ${{ secrets.SONATYPE_GPG_KEY }}
+          gpg_passphrase: ${{ secrets.SONATYPE_GPG_KEY_PASSWORD }}
+          artifactory_user: ${{ secrets.ARTIFACTORY_AUTH_USER }}
+          artifactory_token: ${{ secrets.ARTIFACTORY_AUTH_TOKEN }}
+
+      - name: Upload Build Reports
+        if: failure()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: jreleaser-reports
+          path: |
+            **/target/site
+            **/target/reports/
+            **/target/surefire-reports
+
+  merge-to-base-branch:
+    name: Cherry-pick hotfix to main
+    needs: [get-hotfix-version, publish-hotfix]
+    if: inputs.merge_to_main == true
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Cherry-pick hotfix commits
+        run: |
+          echo "Cherry-picking commits from $HOTFIX_BRANCH to main"
+
+          git fetch origin "$HOTFIX_BRANCH"
+
+          # Find all commits in the hotfix branch
+          HOTFIX_COMMITS=$(git log --reverse --pretty=format:"%H" "origin/$HOTFIX_BRANCH" --not "$(git merge-base origin/main "origin/$HOTFIX_BRANCH")")
+
+          for commit in $HOTFIX_COMMITS; do
+            SUBJECT=$(git log -n1 --format=%s "$commit")
+            # Skip the version bump commit created by "Hotfix Start": main keeps its own -SNAPSHOT version
+            if [[ "$SUBJECT" == "chore: prepare hotfix "* ]]; then
+              echo "Skipping version commit: $commit ($SUBJECT)"
+              continue
+            fi
+            echo "Cherry-picking commit: $commit ($SUBJECT)"
+            if ! git cherry-pick "$commit"; then
+              if [ -z "$(git ls-files -u)" ] && git diff --cached --quiet; then
+                # The change is already on main (e.g. a backport): nothing to apply
+                echo "Commit $commit is already on main, skipping"
+                git cherry-pick --skip
+              else
+                echo "::warning::Cherry-pick conflict on commit $commit. Resolve manually."
+                git cherry-pick --abort
+                exit 1
+              fi
+            fi
+          done
+
+      - name: Push to main
+        run: git push origin main
+
+      - name: Delete hotfix branch
+        continue-on-error: true
+        run: |
+          echo "Deleting hotfix branch: $HOTFIX_BRANCH"
+          git push origin --delete "$HOTFIX_BRANCH" || echo "Branch already deleted"
+
+      - name: Create summary
+        env:
+          VERSION: ${{ needs.get-hotfix-version.outputs.version }}
+          MERGE_TO_MAIN: ${{ inputs.merge_to_main }}
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<SUMMARY
+          ## Hotfix Released
+
+          - **Hotfix Version:** $VERSION
+          - **Git Tag:** \`v${VERSION}\`
+          - **Maven Central (netex-validator-java):** https://central.sonatype.com/artifact/org.entur/netex-validator-java/${VERSION}
+          - **Hotfix Branch:** Deleted
+          - **Merged to main:** $MERGE_TO_MAIN
+
+          The hotfix has been published to Maven Central.
+          SUMMARY

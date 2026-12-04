@@ -281,3 +281,19 @@ Options:
   -v    Show detailed validation issues instead of summary
   -h    Show this help message
 ```
+## Releasing
+
+Merging to `main` does not create a release. Every push to `main` publishes the current `-SNAPSHOT` version to the [Maven Central snapshot repository](https://central.sonatype.com/repository/maven-snapshots) (and moves the `early-access` git tag).
+
+Releases to Maven Central are triggered on demand from the GitHub Actions tab:
+
+1. **Release Start**: creates the branch `release/X.Y.Z` from `main` and sets the version to `X.Y.Z` (by default the current version without `-SNAPSHOT`, or the version given as input).
+2. Optionally check the release branch. The ror workflow summary says that merging the branch triggers the release. It does not: run **Release Finish** instead.
+3. **Release Finish** (input: `release/X.Y.Z`): tags `vX.Y.Z`, publishes to Maven Central, merges the release branch into `main`, bumps `main` to the next `-SNAPSHOT` version (patch increment by default; minor, major or an explicit version can be chosen) and deletes the release branch. If publishing succeeded but a later step failed, run it again with `skip_publish` checked.
+
+Hotfixes on top of an existing release:
+
+1. **Hotfix Start** (input: base tag, e.g. `v12.1.4`): creates `hotfix/12.1.4.1` with the version set to `12.1.4.1`. Push the fix commits to this branch.
+2. **Hotfix Finish** (input: `hotfix/12.1.4.1`): tags, publishes to Maven Central, cherry-picks the fix commits to `main` (except the version commit) and deletes the hotfix branch. These commits are pushed with the workflow token, so CI does not run on `main` for them.
+
+**Manual Release** and **Manual Hotfix** are fallbacks that publish an existing tag.
