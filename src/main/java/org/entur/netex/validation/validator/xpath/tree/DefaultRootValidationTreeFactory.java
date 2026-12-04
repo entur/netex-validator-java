@@ -2,8 +2,10 @@ package org.entur.netex.validation.validator.xpath.tree;
 
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.xpath.ValidationTreeFactory;
+import org.entur.netex.validation.validator.xpath.rules.ValidateDataSourceRefAttribute;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDataSourceRefInSameFile;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedIdAndVersionInOrderedElements;
+import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedOperatingDayCalendarDate;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 
 /**
@@ -52,6 +54,12 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
     ValidateDataSourceRefInSameFile.CODE;
 
   /**
+   * See {@link ValidateDataSourceRefAttribute}.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_5 =
+    ValidateDataSourceRefAttribute.CODE;
+
+  /**
    * In 1.16, ResourceFrame/vehicles (vehiclesInFrame_RelStructure) accepts a choice of
    * TrainElement and Vehicle. In 2.0 it accepts only Vehicle: TrainElement belongs in
    * ResourceFrame/trainElementTypes (trainElementTypesInFrame_RelStructure, together with
@@ -75,6 +83,12 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
    * written inline in a VehicleType, needs both. 1.16 has no such constraint.
    */
   public static final String CODE_NETEX_2_COMPATIBILITY_8 = "NETEX_2_COMPATIBILITY_8";
+
+  /**
+   * See {@link ValidateDuplicatedOperatingDayCalendarDate}.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_9 =
+    ValidateDuplicatedOperatingDayCalendarDate.CODE;
 
   @Override
   public ValidationTreeBuilder builder() {
@@ -117,6 +131,7 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
           Severity.WARNING
         )
       )
+      .withRule(new ValidateDataSourceRefAttribute())
       .withRule(
         new ValidateNotExist(
           ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled]]",
@@ -134,6 +149,7 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
           "PassengerCapacity has no id or no version. NeTEx 2.0 requires both",
           Severity.WARNING
         )
-      );
+      )
+      .withRule(new ValidateDuplicatedOperatingDayCalendarDate());
   }
 }

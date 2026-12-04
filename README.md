@@ -185,9 +185,11 @@ The NeTEx validator library comes with the following rule set by default:
 | NETEX_2_COMPATIBILITY_2                  |           NeTEx 2 compatibility - Duplicate id and version in ordered elements           |
 | NETEX_2_COMPATIBILITY_3                  |                      NeTEx 2 compatibility - publication attribute                       |
 | NETEX_2_COMPATIBILITY_4                  |              NeTEx 2 compatibility - DataSource reference outside the file               |
+| NETEX_2_COMPATIBILITY_5                  |               NeTEx 2 compatibility - Unresolvable dataSourceRef attribute               |
 | NETEX_2_COMPATIBILITY_6                  |                 NeTEx 2 compatibility - TrainElement in vehicles                         |
 | NETEX_2_COMPATIBILITY_7                  |               NeTEx 2 compatibility - EuroClass position in VehicleType                  |
 | NETEX_2_COMPATIBILITY_8                  |             NeTEx 2 compatibility - PassengerCapacity without id or version              |
+| NETEX_2_COMPATIBILITY_9                  |                   NeTEx 2 compatibility - Duplicate OperatingDay date                    |
 | NETEX_ID_1                               |                             NeTEx ID duplicated across files                             |
 | NETEX_ID_10                              |                          Duplicate NeTEx ID across common files                          |
 | NETEX_ID_5                               |                              NeTEx ID unresolved reference                               |

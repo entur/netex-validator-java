@@ -4,9 +4,11 @@ import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidat
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_4;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_5;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_6;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_7;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_8;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_9;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_VERSION_NON_NUMERIC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -256,6 +258,50 @@ ${VEHICLE_TYPES}
       .ofNetexFragment(NETEX_FRAGMENT_DUPLICATED_ID_AND_VERSION.replace("${ID_2}", id2))
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_2);
+  }
+
+  private static final String NETEX_FRAGMENT_OPERATING_DAYS =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.16:NO-NeTEx-networktimetable:1.5">
+    <dataObjects>
+        <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+            <frames>
+              <ServiceCalendarFrame id="ENT:ServiceCalendarFrame:1" version="1">
+                <operatingDays>
+                  <OperatingDay id="ENT:OperatingDay:1" version="1"><CalendarDate>2024-01-01</CalendarDate></OperatingDay>
+                  <OperatingDay id="ENT:OperatingDay:2" version="1"><CalendarDate>${DATE_2}</CalendarDate></OperatingDay>
+                </operatingDays>
+              </ServiceCalendarFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>
+        """;
+
+  @Test
+  void testDuplicatedOperatingDayDate() {
+    List<ValidationIssue> validationIssues = validateOperatingDays("2024-01-01");
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_9, validationIssues.get(0).rule().code());
+    assertEquals(
+      "ENT:OperatingDay:2",
+      validationIssues.get(0).dataLocation().getObjectId()
+    );
+  }
+
+  @Test
+  void testDistinctOperatingDayDates() {
+    assertTrue(validateOperatingDays("2024-01-02").isEmpty());
+  }
+
+  private static List<ValidationIssue> validateOperatingDays(String date2) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(NETEX_FRAGMENT_OPERATING_DAYS.replace("${DATE_2}", date2))
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_9);
   }
 
   private static final String NETEX_FRAGMENT_PUBLICATION =
@@ -814,5 +860,46 @@ ${VEHICLES}
       .ofNetexFragment(fragment)
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_6);
+  }
+
+  @Test
+  void testUnresolvedDataSourceRefAttribute() {
+    List<ValidationIssue> validationIssues = validateDataSourceRefAttribute("");
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_5, validationIssues.get(0).rule().code());
+  }
+
+  @Test
+  void testResolvedDataSourceRefAttribute() {
+    assertTrue(
+      validateDataSourceRefAttribute(
+        """
+        <ResourceFrame id="ENT:ResourceFrame:1" version="1">
+          <dataSources>
+            <DataSource id="ENT:DataSource:1" version="1"/>
+          </dataSources>
+        </ResourceFrame>
+        """
+      )
+        .isEmpty()
+    );
+  }
+
+  private static List<ValidationIssue> validateDataSourceRefAttribute(
+    String resourceFrame
+  ) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    String netexFragment = NETEX_FRAGMENT_VALID
+      .replace(
+        "<Line id=\"ENT:Line:2_1\" version=\"2223\">",
+        "<Line id=\"ENT:Line:2_1\" version=\"2223\" dataSourceRef=\"ENT:DataSource:1\">"
+      )
+      .replace("<frames>", "<frames>" + resourceFrame);
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(netexFragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_5);
   }
 }
