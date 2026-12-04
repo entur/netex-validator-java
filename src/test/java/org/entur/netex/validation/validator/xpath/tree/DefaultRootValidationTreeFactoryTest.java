@@ -2,6 +2,7 @@ package org.entur.netex.validation.validator.xpath.tree;
 
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_3;
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_4;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_7;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_VERSION_NON_NUMERIC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -388,5 +389,48 @@ ${VEHICLE_TYPES}
       }
     }
     throw new IllegalArgumentException(text + " not found");
+  }
+
+  @Test
+  void testDataSourceRefOutsideTheFile() {
+    List<ValidationIssue> validationIssues = validateDataSourceRef("");
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_4, validationIssues.get(0).rule().code());
+  }
+
+  @Test
+  void testDataSourceRefInTheFile() {
+    assertTrue(
+      validateDataSourceRef(
+        """
+        <ResourceFrame id="ENT:ResourceFrame:1" version="1">
+          <dataSources>
+            <DataSource id="ENT:DataSource:1" version="1"/>
+          </dataSources>
+        </ResourceFrame>
+        """
+      )
+        .isEmpty()
+    );
+  }
+
+  private static List<ValidationIssue> validateDataSourceRef(String resourceFrame) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    String netexFragment = NETEX_FRAGMENT_VALID.replace(
+      "<frames>",
+      """
+      <FrameDefaults>
+        <DefaultDataSourceRef ref="ENT:DataSource:1"/>
+      </FrameDefaults>
+      <frames>
+      """ +
+      resourceFrame
+    );
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(netexFragment)
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_4);
   }
 }
