@@ -35,7 +35,7 @@ concurrency:
   group: release-finish
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   BASE_BRANCH: ${{ inputs.base_branch || 'main' }}
@@ -71,6 +71,8 @@ jobs:
     needs: get-release-version
     if: ${{ !inputs.skip_publish }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6.1.0
         with:
@@ -97,6 +99,8 @@ jobs:
     needs: [get-release-version, create-tag]
     if: ${{ !inputs.skip_publish }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     env:
       JRELEASER_MAVENCENTRAL_URL: "https://central.sonatype.com/api/v1/publisher"
       JRELEASER_DEPLOY_MAVEN_MAVENCENTRAL_ACTIVE: "RELEASE"
@@ -155,6 +159,8 @@ jobs:
       (needs.create-tag.result == 'success' || needs.create-tag.result == 'skipped') &&
       (needs.publish-release.result == 'success' || needs.publish-release.result == 'skipped')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6.1.0
         with:
@@ -184,6 +190,8 @@ jobs:
       needs.get-release-version.result == 'success' &&
       needs.merge-release-to-base.result == 'success'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6.1.0
         with:
@@ -237,7 +245,7 @@ jobs:
                 PATCH=$((PATCH + 1))
                 ;;
               *)
-                echo "Error: Invalid increment type: $INCREMENT_TYPE"
+                echo "Error: Invalid increment type: $INCREMENT_TYPE" >&2
                 exit 1
                 ;;
             esac

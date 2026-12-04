@@ -134,7 +134,7 @@ jobs:
           GHA_MAVENCENTRAL_VERSION: ${{ inputs.version }}
         run: |
           if [ -z "$GHA_MAVENCENTRAL_VERSION" ]; then
-            echo "Error: version input is required for this workflow"
+            echo "Error: version input is required for this workflow" >&2
             exit 1
           fi
           echo "Using version: $GHA_MAVENCENTRAL_VERSION"

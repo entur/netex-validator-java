@@ -22,7 +22,7 @@ concurrency:
   group: hotfix-finish
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   HOTFIX_BRANCH: ${{ inputs.hotfix_branch }}
@@ -57,6 +57,8 @@ jobs:
     needs: get-hotfix-version
     if: ${{ !inputs.skip_publish }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6.1.0
         with:
@@ -83,6 +85,8 @@ jobs:
     needs: [get-hotfix-version, create-tag]
     if: ${{ !inputs.skip_publish }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     env:
       JRELEASER_MAVENCENTRAL_URL: "https://central.sonatype.com/api/v1/publisher"
       JRELEASER_DEPLOY_MAVEN_MAVENCENTRAL_ACTIVE: "RELEASE"
@@ -142,6 +146,8 @@ jobs:
       (needs.create-tag.result == 'success' || needs.create-tag.result == 'skipped') &&
       (needs.publish-hotfix.result == 'success' || needs.publish-hotfix.result == 'skipped')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6.1.0
         with:
