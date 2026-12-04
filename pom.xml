@@ -42,13 +42,6 @@
         <url>https://github.com/entur/netex-validator-java/tree/main</url>
         <tag>HEAD</tag>
     </scm>
-    <distributionManagement>
-        <snapshotRepository>
-            <id>snapshots</id>
-            <name>entur2-snapshots</name>
-            <url>https://entur2.jfrog.io/entur2/libs-snapshot-local</url>
-        </snapshotRepository>
-    </distributionManagement>
 
     <properties>
 
@@ -89,7 +82,6 @@
         <wagon-ssh-external.version>3.5.3</wagon-ssh-external.version>
         <nexus-staging-maven-plugin.version>1.7.0</nexus-staging-maven-plugin.version>
         <dependency-check-maven.version>12.2.2</dependency-check-maven.version>
-        <gitflow-maven-plugin.version>1.21.0</gitflow-maven-plugin.version>
         <prettier-java.version>2.1.0</prettier-java.version>
         <prettier-maven-plugin.version>0.22</prettier-maven-plugin.version>
         <plugin.prettier.goal>write</plugin.prettier.goal>
@@ -361,20 +353,6 @@
                         <!--arg>-Werror</arg-->
                         <arg>-Xlint:all</arg>
                     </compilerArgs>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>com.amashchenko.maven.plugin</groupId>
-                <artifactId>gitflow-maven-plugin</artifactId>
-                <version>${gitflow-maven-plugin.version}</version>
-                <configuration>
-                    <allowSnapshots>false</allowSnapshots>
-                    <verbose>true</verbose>
-                    <commitMessagePrefix>[ci skip]</commitMessagePrefix>
-                    <gitFlowConfig>
-                        <developmentBranch>main</developmentBranch>
-                        <productionBranch>main</productionBranch>
-                    </gitFlowConfig>
                 </configuration>
             </plugin>
             <plugin>

@@ -1,0 +1,26 @@
+name: Release Start
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Release version (e.g., 12.2.0). Leave empty to use the current version of the base branch without -SNAPSHOT.'
+        required: false
+        type: string
+      base_branch:
+        description: 'Base branch to create release from'
+        required: false
+        type: string
+        default: 'main'
+
+permissions:
+  contents: write
+
+jobs:
+  release-start:
+    uses: entur/ror-gha-workflows/.github/workflows/release-start.yml@v1.4.3
+    with:
+      release_version: ${{ inputs.release_version }}
+      base_branch: ${{ inputs.base_branch }}
+      java_version: 17
+      java_distribution: temurin

@@ -96,4 +96,4 @@ Shared test helpers are in `src/test/java/org/entur/netex/validation/test/` and 
 
 ## Versioning
 
-Follows [semantic versioning](https://semver.org/). Version bumps are managed via gitflow-maven-plugin.
+Follows [semantic versioning](https://semver.org/). Releases to Maven Central are triggered manually through the GitHub Actions workflows `Release Start` / `Release Finish` (and `Hotfix Start` / `Hotfix Finish`), which also bump the version on `main`. Pushes to `main` only publish SNAPSHOTs. See the "Releasing" section of README.md.
