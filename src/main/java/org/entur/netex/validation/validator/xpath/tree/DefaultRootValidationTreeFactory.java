@@ -11,6 +11,13 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
 
   public static final String CODE_VERSION_NON_NUMERIC = "VERSION_NON_NUMERIC";
 
+  /**
+   * NeTEx 2.0 adds the key PassengerCapacity_AnyVersionedKey on the fields @id and @version.
+   * An xsd:key requires every field to be present, so every PassengerCapacity, including one
+   * written inline in a VehicleType, needs both. 1.16 has no such constraint.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_8 = "NETEX_2_COMPATIBILITY_8";
+
   @Override
   public ValidationTreeBuilder builder() {
     return new ValidationTreeBuilder("Root", "PublicationDelivery")
@@ -20,6 +27,15 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
           CODE_VERSION_NON_NUMERIC,
           "Non-numeric NeTEx version",
           "Non-numeric NeTEx version",
+          Severity.WARNING
+        )
+      )
+      .withRule(
+        new ValidateNotExist(
+          ".//PassengerCapacity[not(@id) or not(@version)]",
+          CODE_NETEX_2_COMPATIBILITY_8,
+          "NeTEx 2 compatibility - PassengerCapacity without id or version",
+          "PassengerCapacity has no id or no version. NeTEx 2.0 requires both",
           Severity.WARNING
         )
       );
