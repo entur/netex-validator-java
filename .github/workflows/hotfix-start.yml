@@ -1,0 +1,25 @@
+name: Hotfix Start
+
+on:
+  workflow_dispatch:
+    inputs:
+      hotfix_version:
+        description: 'Hotfix version (e.g., 12.1.4.1). Leave empty to append/increment a fourth version segment.'
+        required: false
+        type: string
+      base_tag:
+        description: 'Base tag to create hotfix from (e.g., v12.1.4). Should always be set: if empty, the hotfix is created from main.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  hotfix-start:
+    uses: entur/ror-gha-workflows/.github/workflows/hotfix-start.yml@v1.4.3
+    with:
+      hotfix_version: ${{ inputs.hotfix_version }}
+      base_tag: ${{ inputs.base_tag }}
+      java_version: 17
+      java_distribution: temurin
