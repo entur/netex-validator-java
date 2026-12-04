@@ -188,6 +188,7 @@ The NeTEx validator library comes with the following rule set by default:
 | NETEX_2_COMPATIBILITY_5                  |               NeTEx 2 compatibility - Unresolvable dataSourceRef attribute               |
 | NETEX_2_COMPATIBILITY_7                  |               NeTEx 2 compatibility - EuroClass position in VehicleType                  |
 | NETEX_2_COMPATIBILITY_8                  |             NeTEx 2 compatibility - PassengerCapacity without id or version              |
+| NETEX_2_COMPATIBILITY_9                  |                   NeTEx 2 compatibility - Duplicate OperatingDay date                    |
 | NETEX_ID_1                               |                             NeTEx ID duplicated across files                             |
 | NETEX_ID_10                              |                          Duplicate NeTEx ID across common files                          |
 | NETEX_ID_5                               |                              NeTEx ID unresolved reference                               |

@@ -582,4 +582,75 @@ class XPathRuleValidatorTest {
       .toList();
     Assertions.assertEquals(expectedIssues, validationIssues.size());
   }
+
+  /**
+   * A NeTEx 1.16 file where two OperatingDays in ServiceCalendarFrame/operatingDays share the same
+   * CalendarDate and version is valid against the 1.16 XSD, because the field xpath of the
+   * constraint OperatingDay_UniqueCalendarDateInCalendar has no namespace prefix and never matches
+   * in 1.16. It gives a NeTEx 2 compatibility warning.
+   */
+  @ParameterizedTest(name = "second OperatingDay date={0} -> {1} issue(s)")
+  @CsvSource({ "2021-10-08,0", "2021-10-07,1" })
+  void testNetex2CompatibilityDuplicatedOperatingDayDate(
+    String secondCalendarDate,
+    int expectedIssues
+  ) throws IOException {
+    String operatingDays =
+      "<operatingDays>" +
+      "<OperatingDay version=\"1\" id=\"FLB:OperatingDay:1\"><CalendarDate>2021-10-07</CalendarDate></OperatingDay>" +
+      "<OperatingDay version=\"1\" id=\"FLB:OperatingDay:2\"><CalendarDate>" +
+      secondCalendarDate +
+      "</CalendarDate></OperatingDay>" +
+      "</operatingDays>";
+    String content;
+    try (InputStream inputStream = getClass().getResourceAsStream(TEST_SHARED_DATA)) {
+      Assertions.assertNotNull(inputStream);
+      content =
+        new String(inputStream.readAllBytes(), StandardCharsets.UTF_8)
+          .replace(
+            "version=\"1.13:NO-NeTEx-networktimetable",
+            "version=\"1.16:NO-NeTEx-networktimetable"
+          )
+          .replace("</dayTypes>", "</dayTypes>" + operatingDays);
+    }
+    // make sure the replacements applied to the test file
+    Assertions.assertTrue(content.contains("version=\"1.16:NO-NeTEx-networktimetable"));
+    Assertions.assertFalse(content.contains("version=\"1.13:NO-NeTEx-networktimetable"));
+    Assertions.assertTrue(content.contains("</dayTypes>" + operatingDays));
+    byte[] contentAsBytes = content.getBytes(StandardCharsets.UTF_8);
+
+    // the file is valid against the NeTEx 1.16 XSD, even with a duplicated CalendarDate and version
+    List<ValidationIssue> schemaValidationIssues = new NetexSchemaValidator(10)
+      .validate(
+        new NetexSchemaValidationContext(
+          TEST_SHARED_DATA_FILE_NAME,
+          "FLB",
+          contentAsBytes
+        )
+      );
+    Assertions.assertTrue(
+      schemaValidationIssues.isEmpty(),
+      schemaValidationIssues::toString
+    );
+
+    XdmNode document = netexXMLParser.parseByteArrayToXdmNode(contentAsBytes);
+    List<ValidationIssue> validationIssues = xPathRuleValidator
+      .validate(
+        new XPathRuleValidationContext(
+          document,
+          netexXMLParser,
+          "FLB",
+          TEST_SHARED_DATA_FILE_NAME
+        )
+      )
+      .stream()
+      .filter(validationIssue ->
+        validationIssue
+          .rule()
+          .code()
+          .equals(DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_9)
+      )
+      .toList();
+    Assertions.assertEquals(expectedIssues, validationIssues.size());
+  }
 }
