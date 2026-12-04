@@ -3,7 +3,6 @@ package org.entur.netex.validation.validator.xpath.tree;
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.xpath.ValidationTreeFactory;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedIdAndVersionInOrderedElements;
-import org.entur.netex.validation.validator.xpath.rules.ValidateNoPublicationAttribute;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 
 /**
@@ -20,10 +19,21 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
     ValidateDuplicatedIdAndVersionInOrderedElements.CODE;
 
   /**
-   * See {@link ValidateNoPublicationAttribute}.
+   * An element carries a publication attribute.
+   * <p>
+   * The publication attribute on VersionOfObjectStructure is an addition of the Entur NeTEx 1.x
+   * schema. It was rejected by CEN (NeTEx-CEN/NeTEx#899) and does not exist in NeTEx 2.0, so any
+   * element that carries it is invalid under 2.0, including publication="public", which is the
+   * default value and has no effect.
+   * <p>
+   * publication="restricted" is still needed in NeTEx 1.x to restrict the publication of school bus
+   * services (see {@link org.entur.netex.validation.validator.xpath.rules.ValidateRestrictedPublicationOnServiceJourney}).
+   * The message therefore only states that NeTEx 2.0 does not define the attribute, and does not
+   * ask for its removal.
+   * <p>
+   * One issue is reported for each element that carries the attribute.
    */
-  public static final String CODE_NETEX_2_COMPATIBILITY_3 =
-    ValidateNoPublicationAttribute.CODE;
+  public static final String CODE_NETEX_2_COMPATIBILITY_3 = "NETEX_2_COMPATIBILITY_3";
 
   /**
    * From NeTEx 1.15 onwards, including 2.0, VehicleType uses the element order of
@@ -46,7 +56,15 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
         )
       )
       .withRule(new ValidateDuplicatedIdAndVersionInOrderedElements())
-      .withRule(new ValidateNoPublicationAttribute())
+      .withRule(
+        new ValidateNotExist(
+          ".//*[@publication]",
+          CODE_NETEX_2_COMPATIBILITY_3,
+          "NeTEx 2 compatibility - publication attribute",
+          "Publication attribute, which NeTEx 2.0 does not define",
+          Severity.WARNING
+        )
+      )
       .withRule(
         new ValidateNotExist(
           ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled]]",

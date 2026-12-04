@@ -252,34 +252,141 @@ ${VEHICLE_TYPES}
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_2);
   }
 
-  @Test
-  void testPublicationAttribute() {
-    List<ValidationIssue> validationIssues = validatePublicationAttribute(
-      " publication=\"public\""
-    );
-    assertEquals(1, validationIssues.size());
-    assertEquals(CODE_NETEX_2_COMPATIBILITY_3, validationIssues.get(0).rule().code());
-  }
+  private static final String NETEX_FRAGMENT_PUBLICATION =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.15:NO-NeTEx-networktimetable:1.5">
+  <dataObjects>
+    <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+      <frames>
+        <ServiceFrame id="ENT:ServiceFrame:1" version="1">
+          <lines>
+            <Line id="ENT:Line:1" version="1"${LINE_PUBLICATION}/>
+          </lines>
+        </ServiceFrame>
+        <TimetableFrame id="ENT:TimetableFrame:1" version="1">
+          <vehicleJourneys>
+            <ServiceJourney id="ENT:ServiceJourney:1" version="1"${SERVICE_JOURNEY_1_PUBLICATION}/>
+            <ServiceJourney id="ENT:ServiceJourney:2" version="1"${SERVICE_JOURNEY_2_PUBLICATION}/>
+          </vehicleJourneys>
+        </TimetableFrame>
+      </frames>
+    </CompositeFrame>
+  </dataObjects>
+</PublicationDelivery>
+""";
+
+  private static final String PUBLIC = " publication=\"public\"";
+  private static final String RESTRICTED = " publication=\"restricted\"";
 
   @Test
   void testNoPublicationAttribute() {
-    assertTrue(validatePublicationAttribute("").isEmpty());
+    assertTrue(validatePublicationAttribute(publicationFragment("", "", "")).isEmpty());
+  }
+
+  @Test
+  void testPublicationAttribute() {
+    String netexFragment = publicationFragment("", PUBLIC, "");
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(netexFragment);
+
+    assertEquals(1, validationIssues.size());
+    ValidationIssue validationIssue = validationIssues.get(0);
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_3, validationIssue.rule().code());
+    assertEquals(Severity.WARNING, validationIssue.rule().severity());
+    assertEquals(
+      "Publication attribute, which NeTEx 2.0 does not define",
+      validationIssue.message()
+    );
+    // the issue is located at the element that carries the attribute
+    assertEquals("ENT:ServiceJourney:1", validationIssue.dataLocation().getObjectId());
+    assertEquals(
+      lineOf(netexFragment, "ENT:ServiceJourney:1\""),
+      validationIssue.dataLocation().getLineNumber()
+    );
+  }
+
+  @Test
+  void testPublicationAttributeOnEachElement() {
+    String netexFragment = publicationFragment(PUBLIC, PUBLIC, RESTRICTED);
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(netexFragment);
+
+    assertEquals(
+      List.of("ENT:Line:1", "ENT:ServiceJourney:1", "ENT:ServiceJourney:2"),
+      validationIssues.stream().map(issue -> issue.dataLocation().getObjectId()).toList()
+    );
+    assertEquals(
+      List.of(
+        lineOf(netexFragment, "ENT:Line:1\""),
+        lineOf(netexFragment, "ENT:ServiceJourney:1\""),
+        lineOf(netexFragment, "ENT:ServiceJourney:2\"")
+      ),
+      validationIssues
+        .stream()
+        .map(issue -> issue.dataLocation().getLineNumber())
+        .toList()
+    );
+  }
+
+  /**
+   * publication="restricted" is still needed in NeTEx 1.x (SERVICE_JOURNEY_18), but it is not
+   * defined in NeTEx 2.0 either.
+   */
+  @Test
+  void testRestrictedPublicationAttribute() {
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(
+      publicationFragment("", "", RESTRICTED)
+    );
+
+    assertEquals(1, validationIssues.size());
+    assertEquals(
+      "ENT:ServiceJourney:2",
+      validationIssues.get(0).dataLocation().getObjectId()
+    );
+  }
+
+  @Test
+  void testPublicationAttributeOnElementWithoutId() {
+    List<ValidationIssue> validationIssues = validatePublicationAttribute(
+      publicationFragment("", "", "")
+        .replace("<lines>", "<lines>\n            <Line version=\"1\"" + PUBLIC + "/>")
+    );
+
+    assertEquals(1, validationIssues.size());
+    assertEquals("(N/A)", validationIssues.get(0).dataLocation().getObjectId());
   }
 
   private static List<ValidationIssue> validatePublicationAttribute(
-    String publicationAttribute
+    String netexFragment
   ) {
     ValidationTree validationTree = new DefaultRootValidationTreeFactory()
       .builder()
       .build();
     XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
-      .ofNetexFragment(
-        NETEX_FRAGMENT_VALID.replace(
-          "<Line id=\"ENT:Line:2_1\" version=\"2223\"",
-          "<Line id=\"ENT:Line:2_1\" version=\"2223\"" + publicationAttribute
-        )
-      )
+      .ofNetexFragment(netexFragment)
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_3);
+  }
+
+  private static String publicationFragment(
+    String linePublication,
+    String serviceJourney1Publication,
+    String serviceJourney2Publication
+  ) {
+    return NETEX_FRAGMENT_PUBLICATION
+      .replace("${LINE_PUBLICATION}", linePublication)
+      .replace("${SERVICE_JOURNEY_1_PUBLICATION}", serviceJourney1Publication)
+      .replace("${SERVICE_JOURNEY_2_PUBLICATION}", serviceJourney2Publication);
+  }
+
+  /**
+   * 1-based number of the first line that contains the given text.
+   */
+  private static int lineOf(String netexFragment, String text) {
+    List<String> lines = netexFragment.lines().toList();
+    for (int i = 0; i < lines.size(); i++) {
+      if (lines.get(i).contains(text)) {
+        return i + 1;
+      }
+    }
+    throw new IllegalArgumentException(text + " not found");
   }
 }
