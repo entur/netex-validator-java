@@ -5,6 +5,7 @@ import org.entur.netex.validation.validator.xpath.ValidationTreeFactory;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDataSourceRefAttribute;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDataSourceRefInSameFile;
 import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedIdAndVersionInOrderedElements;
+import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedOperatingDayCalendarDate;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 
 /**
@@ -73,6 +74,12 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
    */
   public static final String CODE_NETEX_2_COMPATIBILITY_8 = "NETEX_2_COMPATIBILITY_8";
 
+  /**
+   * See {@link ValidateDuplicatedOperatingDayCalendarDate}.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_9 =
+    ValidateDuplicatedOperatingDayCalendarDate.CODE;
+
   @Override
   public ValidationTreeBuilder builder() {
     return new ValidationTreeBuilder("Root", "PublicationDelivery")
@@ -123,6 +130,7 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
           "PassengerCapacity has no id or no version. NeTEx 2.0 requires both",
           Severity.WARNING
         )
-      );
+      )
+      .withRule(new ValidateDuplicatedOperatingDayCalendarDate());
   }
 }
