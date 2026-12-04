@@ -4,14 +4,20 @@ import static org.entur.netex.validation.validator.ValidatorTestUtil.validateXPa
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import net.sf.saxon.s9api.XdmNode;
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.ValidationIssue;
+import org.entur.netex.validation.validator.schema.NetexSchemaValidationContext;
+import org.entur.netex.validation.validator.schema.NetexSchemaValidator;
 import org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory;
 import org.entur.netex.validation.validator.xpath.tree.PublicationDeliveryValidationTreeFactory;
 import org.entur.netex.validation.xml.NetexXMLParser;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class XPathRuleValidatorTest {
 
@@ -54,6 +60,9 @@ class XPathRuleValidatorTest {
 
   private static final String TEST_LINE_MISSING_LAST_ARRIVAL_TIME =
     "rb_flb-aggregated-netex-missing-last-arrival-time.zip";
+
+  private static final String TEST_SHARED_DATA_FILE_NAME = "_FLB_shared_data.xml";
+  private static final String TEST_SHARED_DATA = "/demo/" + TEST_SHARED_DATA_FILE_NAME;
 
   private final XPathRuleValidator xPathRuleValidator = new XPathRuleValidator(
     new PublicationDeliveryValidationTreeFactory()
@@ -383,5 +392,76 @@ class XPathRuleValidatorTest {
         .stream()
         .anyMatch(validationIssue -> validationIssue.rule().code().equals("NOTICE_7"))
     );
+  }
+
+  /**
+   * A NeTEx 1.16 file where two DayTypeAssignments share the same id and version with different
+   * orders is valid against the 1.16 XSD, but gives a NeTEx 2 compatibility warning.
+   */
+  @ParameterizedTest(name = "second DayTypeAssignment id={0} -> {1} issue(s)")
+  @CsvSource({ "FLB:DayTypeAssignment:118-1,0", "FLB:DayTypeAssignment:117-1,1" })
+  void testNetex2CompatibilityDuplicatedIdAndVersionInOrderedElements(
+    String secondAssignmentId,
+    int expectedIssues
+  ) throws IOException {
+    String content;
+    try (InputStream inputStream = getClass().getResourceAsStream(TEST_SHARED_DATA)) {
+      Assertions.assertNotNull(inputStream);
+      content =
+        new String(inputStream.readAllBytes(), StandardCharsets.UTF_8)
+          .replace(
+            "version=\"1.13:NO-NeTEx-networktimetable",
+            "version=\"1.16:NO-NeTEx-networktimetable"
+          )
+          .replace(
+            "<DayTypeAssignment order=\"2\" version=\"1\" id=\"FLB:DayTypeAssignment:118-1\"",
+            "<DayTypeAssignment order=\"2\" version=\"1\" id=\"" +
+            secondAssignmentId +
+            "\""
+          );
+    }
+    // make sure the replacements applied to the test file
+    Assertions.assertTrue(content.contains("version=\"1.16:NO-NeTEx-networktimetable"));
+    Assertions.assertFalse(content.contains("version=\"1.13:NO-NeTEx-networktimetable"));
+    Assertions.assertTrue(
+      content.contains(
+        "<DayTypeAssignment order=\"2\" version=\"1\" id=\"" + secondAssignmentId + "\""
+      )
+    );
+    byte[] contentAsBytes = content.getBytes(StandardCharsets.UTF_8);
+
+    // the file is valid against the NeTEx 1.16 XSD, even with a duplicated id and version
+    List<ValidationIssue> schemaValidationIssues = new NetexSchemaValidator(10)
+      .validate(
+        new NetexSchemaValidationContext(
+          TEST_SHARED_DATA_FILE_NAME,
+          "FLB",
+          contentAsBytes
+        )
+      );
+    Assertions.assertTrue(
+      schemaValidationIssues.isEmpty(),
+      schemaValidationIssues::toString
+    );
+
+    XdmNode document = netexXMLParser.parseByteArrayToXdmNode(contentAsBytes);
+    List<ValidationIssue> validationIssues = xPathRuleValidator
+      .validate(
+        new XPathRuleValidationContext(
+          document,
+          netexXMLParser,
+          "FLB",
+          TEST_SHARED_DATA_FILE_NAME
+        )
+      )
+      .stream()
+      .filter(validationIssue ->
+        validationIssue
+          .rule()
+          .code()
+          .equals(DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2)
+      )
+      .toList();
+    Assertions.assertEquals(expectedIssues, validationIssues.size());
   }
 }

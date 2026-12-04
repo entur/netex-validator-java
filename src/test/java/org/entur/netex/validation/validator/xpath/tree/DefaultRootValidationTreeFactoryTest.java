@@ -1,5 +1,6 @@
 package org.entur.netex.validation.validator.xpath.tree;
 
+import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_2;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_NETEX_2_COMPATIBILITY_7;
 import static org.entur.netex.validation.validator.xpath.tree.DefaultRootValidationTreeFactory.CODE_VERSION_NON_NUMERIC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -208,5 +209,45 @@ ${VEHICLE_TYPES}
       .ofNetexFragment(fragment)
       .build();
     return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_7);
+  }
+
+  private static final String NETEX_FRAGMENT_DUPLICATED_ID_AND_VERSION =
+    """
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" version="1.16:NO-NeTEx-networktimetable:1.5">
+    <dataObjects>
+        <CompositeFrame version="1" id="ENT:CompositeFrame:1">
+            <frames>
+              <ServiceCalendarFrame id="ENT:ServiceCalendarFrame:1" version="1">
+                <dayTypeAssignments>
+                  <DayTypeAssignment id="ENT:DayTypeAssignment:1" version="1" order="1"/>
+                  <DayTypeAssignment id="ENT:DayTypeAssignment:${ID_2}" version="1" order="2"/>
+                </dayTypeAssignments>
+              </ServiceCalendarFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>
+        """;
+
+  @Test
+  void testDuplicatedIdAndVersionInOrderedElements() {
+    List<ValidationIssue> validationIssues = validateDuplicatedIdAndVersion("1");
+    assertEquals(1, validationIssues.size());
+    assertEquals(CODE_NETEX_2_COMPATIBILITY_2, validationIssues.get(0).rule().code());
+  }
+
+  @Test
+  void testDistinctIdsInOrderedElements() {
+    assertTrue(validateDuplicatedIdAndVersion("2").isEmpty());
+  }
+
+  private static List<ValidationIssue> validateDuplicatedIdAndVersion(String id2) {
+    ValidationTree validationTree = new DefaultRootValidationTreeFactory()
+      .builder()
+      .build();
+    XPathRuleValidationContext xpathValidationContext = TestValidationContextBuilder
+      .ofNetexFragment(NETEX_FRAGMENT_DUPLICATED_ID_AND_VERSION.replace("${ID_2}", id2))
+      .build();
+    return validationTree.validate(xpathValidationContext, CODE_NETEX_2_COMPATIBILITY_2);
   }
 }

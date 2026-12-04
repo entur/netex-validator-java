@@ -2,6 +2,7 @@ package org.entur.netex.validation.validator.xpath.tree;
 
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.xpath.ValidationTreeFactory;
+import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedIdAndVersionInOrderedElements;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 
 /**
@@ -10,6 +11,12 @@ import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
 
   public static final String CODE_VERSION_NON_NUMERIC = "VERSION_NON_NUMERIC";
+
+  /**
+   * See {@link ValidateDuplicatedIdAndVersionInOrderedElements}.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_2 =
+    ValidateDuplicatedIdAndVersionInOrderedElements.CODE;
 
   /**
    * From NeTEx 1.15 onwards, including 2.0, VehicleType uses the element order of
@@ -31,6 +38,7 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
           Severity.WARNING
         )
       )
+      .withRule(new ValidateDuplicatedIdAndVersionInOrderedElements())
       .withRule(
         new ValidateNotExist(
           ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled]]",
