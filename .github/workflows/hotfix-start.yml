@@ -21,5 +21,5 @@ jobs:
     with:
       hotfix_version: ${{ inputs.hotfix_version }}
       base_tag: ${{ inputs.base_tag }}
-      java_version: 17
+      java_version: 21
       java_distribution: temurin
