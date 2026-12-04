@@ -49,7 +49,7 @@ ${SERVICE_CALENDAR_FRAME}
     assertEquals("NETEX_2_COMPATIBILITY_2", validationIssue.rule().code());
     assertEquals(Severity.WARNING, validationIssue.rule().severity());
     assertEquals(
-      "DayTypeAssignment: 1 id(s) used more than once with the same version, which NeTEx 2.0 rejects even when the order differs (first: ENT:DayTypeAssignment:1)",
+      "DayTypeAssignment ENT:DayTypeAssignment:1 reuses an id and version already used in the file, which NeTEx 2.0 rejects even when the order differs",
       validationIssue.message()
     );
     // the issue is located at the element that repeats the id
@@ -82,7 +82,7 @@ ${SERVICE_CALENDAR_FRAME}
   }
 
   @Test
-  void severalDuplicatedIdsOfTheSameTypeGiveOneWarning() {
+  void eachRepeatedElementGivesOneWarning() {
     List<ValidationIssue> validationIssues = validate(
       "",
       element("DayTypeAssignment", "ENT:DayTypeAssignment:A", "1", "1"),
@@ -93,17 +93,26 @@ ${SERVICE_CALENDAR_FRAME}
       element("DayTypeAssignment", "ENT:DayTypeAssignment:C", "1", "6")
     );
 
-    assertEquals(1, validationIssues.size());
-    ValidationIssue validationIssue = validationIssues.get(0);
+    // the first occurrence of each id is not reported, every later one is
     assertEquals(
-      List.of("DayTypeAssignment", 2, "ENT:DayTypeAssignment:B"),
-      List.of(validationIssue.arguments())
+      List.of(
+        "ENT:DayTypeAssignment:B",
+        "ENT:DayTypeAssignment:A",
+        "ENT:DayTypeAssignment:A"
+      ),
+      validationIssues.stream().map(issue -> issue.arguments()[1]).toList()
     );
-    assertEquals(lineOf("order=\"3\""), validationIssue.dataLocation().getLineNumber());
+    assertEquals(
+      List.of(lineOf("order=\"3\""), lineOf("order=\"4\""), lineOf("order=\"5\"")),
+      validationIssues
+        .stream()
+        .map(issue -> issue.dataLocation().getLineNumber())
+        .toList()
+    );
   }
 
   @Test
-  void duplicatesInSeveralTypesGiveOneWarningPerType() {
+  void duplicatesInSeveralTypesAreAllReported() {
     List<ValidationIssue> validationIssues = validate(
       lines(
         element("NoticeAssignment", "ENT:NoticeAssignment:1", "1", "1"),
@@ -227,10 +236,7 @@ ${SERVICE_CALENDAR_FRAME}
     );
 
     assertEquals(1, validationIssues.size());
-    assertEquals(
-      List.of(elementName, 1, id),
-      List.of(validationIssues.get(0).arguments())
-    );
+    assertEquals(List.of(elementName, id), List.of(validationIssues.get(0).arguments()));
   }
 
   private String fragment;

@@ -4,10 +4,7 @@ import static org.entur.netex.validation.validator.Severity.WARNING;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import net.sf.saxon.s9api.QName;
 import net.sf.saxon.s9api.SaxonApiException;
@@ -29,9 +26,8 @@ import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
  * validation error.
  * <p>
  * Elements are grouped by (element name, @id, @version) in a single pass over the document.
- * At most one issue is reported per element type, with the number of distinct ids used more than
- * once and the first id to be repeated in document order. The issue is located at the first
- * element that repeats an earlier (id, version).
+ * One issue is reported for each element that repeats an (element name, @id, @version) already
+ * seen earlier in the document. The first occurrence is not reported.
  * <p>
  * As in the NeTEx 2.0 XSD, the scope is a single file: duplicates across files are not reported.
  */
@@ -43,7 +39,7 @@ public class ValidateDuplicatedIdAndVersionInOrderedElements
   static final ValidationRule RULE = new ValidationRule(
     CODE,
     "NeTEx 2 compatibility - Duplicate id and version in ordered elements",
-    "%s: %d id(s) used more than once with the same version, which NeTEx 2.0 rejects even when the order differs (first: %s)",
+    "%s %s reuses an id and version already used in the file, which NeTEx 2.0 rejects even when the order differs",
     WARNING
   );
 
@@ -70,41 +66,28 @@ public class ValidateDuplicatedIdAndVersionInOrderedElements
 
   @Override
   public List<ValidationIssue> validate(XPathRuleValidationContext validationContext) {
-    XdmNode contextNode = validationContext.getXmlNode();
-    Map<String, ElementDuplicates> duplicatesByElement = new LinkedHashMap<>();
-    for (XdmItem item : selectOrderedElements(validationContext, contextNode)) {
-      XdmNode node = (XdmNode) item;
-      duplicatesByElement
-        .computeIfAbsent(
-          node.getNodeName().getLocalName(),
-          elementName -> new ElementDuplicates()
-        )
-        .add(node);
-    }
-
+    Set<ElementKey> seen = new HashSet<>();
     List<ValidationIssue> validationIssues = new ArrayList<>();
-    duplicatesByElement.forEach((elementName, duplicates) -> {
-      if (duplicates.firstRepeatedNode != null) {
+    for (XdmItem item : selectOrderedElements(validationContext)) {
+      XdmNode node = (XdmNode) item;
+      String elementName = node.getNodeName().getLocalName();
+      String id = node.getAttributeValue(ID);
+      if (!seen.add(new ElementKey(elementName, id, node.getAttributeValue(VERSION)))) {
         validationIssues.add(
           new ValidationIssue(
             RULE,
-            getXdmNodeLocation(
-              validationContext.getFileName(),
-              duplicates.firstRepeatedNode
-            ),
+            getXdmNodeLocation(validationContext.getFileName(), node),
             elementName,
-            duplicates.duplicatedIds.size(),
-            duplicates.duplicatedIds.iterator().next()
+            id
           )
         );
       }
-    });
+    }
     return validationIssues;
   }
 
   private static Iterable<XdmItem> selectOrderedElements(
-    XPathRuleValidationContext validationContext,
-    XdmNode contextNode
+    XPathRuleValidationContext validationContext
   ) {
     try {
       XPathSelector selector = validationContext
@@ -112,7 +95,7 @@ public class ValidateDuplicatedIdAndVersionInOrderedElements
         .getXPathCompiler()
         .compile(XPATH)
         .load();
-      selector.setContextItem(contextNode);
+      selector.setContextItem(validationContext.getXmlNode());
       return selector.evaluate();
     } catch (SaxonApiException e) {
       throw new NetexValidationException("Error while validating rule", e);
@@ -125,28 +108,9 @@ public class ValidateDuplicatedIdAndVersionInOrderedElements
   }
 
   /**
-   * (id, version) of an ordered element. A missing version is handled as a distinct value: it is
-   * possible on FlexibleStopAssignment, which has no uniqueness constraint in NeTEx 1.16.
+   * (element name, id, version) of an ordered element. A missing version is handled as a distinct
+   * value: it is possible on FlexibleStopAssignment, which has no uniqueness constraint in NeTEx
+   * 1.16.
    */
-  private record IdVersion(String id, String version) {}
-
-  /**
-   * Duplicates found so far for one element type.
-   */
-  private static final class ElementDuplicates {
-
-    private final Set<IdVersion> seen = new HashSet<>();
-    private final Set<String> duplicatedIds = new LinkedHashSet<>();
-    private XdmNode firstRepeatedNode;
-
-    private void add(XdmNode node) {
-      String id = node.getAttributeValue(ID);
-      if (!seen.add(new IdVersion(id, node.getAttributeValue(VERSION)))) {
-        duplicatedIds.add(id);
-        if (firstRepeatedNode == null) {
-          firstRepeatedNode = node;
-        }
-      }
-    }
-  }
+  private record ElementKey(String elementName, String id, String version) {}
 }
