@@ -2,8 +2,8 @@ package org.entur.netex.validation.validator.model;
 
 import java.io.Serializable;
 import java.util.List;
-import javax.annotation.Nullable;
 import org.entur.netex2.model.MultilingualString;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Helper for extracting string values from NeTEx MultilingualString.
