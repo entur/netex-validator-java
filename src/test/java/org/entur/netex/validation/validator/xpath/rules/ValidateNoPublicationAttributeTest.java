@@ -56,7 +56,7 @@ class ValidateNoPublicationAttributeTest {
     assertEquals("NETEX_2_COMPATIBILITY_3", validationIssue.rule().code());
     assertEquals(Severity.WARNING, validationIssue.rule().severity());
     assertEquals(
-      "1 element(s) have a publication attribute, which NeTEx 2.0 does not define (first: ServiceJourney ENT:ServiceJourney:1)",
+      "ServiceJourney ENT:ServiceJourney:1 has a publication attribute, which NeTEx 2.0 does not define",
       validationIssue.message()
     );
     // the issue is located at the element that carries the attribute
@@ -68,20 +68,32 @@ class ValidateNoPublicationAttributeTest {
   }
 
   @Test
-  void severalElementsGiveOneWarningLocatedAtTheFirstOne() {
+  void eachElementGivesOneWarning() {
     String netexFragment = netexFragment(PUBLIC, PUBLIC, RESTRICTED);
     List<ValidationIssue> validationIssues = validate(netexFragment);
 
-    assertEquals(1, validationIssues.size());
-    ValidationIssue validationIssue = validationIssues.get(0);
     assertEquals(
-      List.of(3, "Line ENT:Line:1"),
-      Arrays.asList(validationIssue.arguments())
+      List.of(
+        "Line ENT:Line:1",
+        "ServiceJourney ENT:ServiceJourney:1",
+        "ServiceJourney ENT:ServiceJourney:2"
+      ),
+      validationIssues.stream().map(issue -> issue.arguments()[0]).toList()
     );
-    assertEquals("ENT:Line:1", validationIssue.dataLocation().getObjectId());
     assertEquals(
-      lineOf(netexFragment, "ENT:Line:1\""),
-      validationIssue.dataLocation().getLineNumber()
+      List.of("ENT:Line:1", "ENT:ServiceJourney:1", "ENT:ServiceJourney:2"),
+      validationIssues.stream().map(issue -> issue.dataLocation().getObjectId()).toList()
+    );
+    assertEquals(
+      List.of(
+        lineOf(netexFragment, "ENT:Line:1\""),
+        lineOf(netexFragment, "ENT:ServiceJourney:1\""),
+        lineOf(netexFragment, "ENT:ServiceJourney:2\"")
+      ),
+      validationIssues
+        .stream()
+        .map(issue -> issue.dataLocation().getLineNumber())
+        .toList()
     );
   }
 
@@ -95,7 +107,7 @@ class ValidateNoPublicationAttributeTest {
 
     assertEquals(1, validationIssues.size());
     assertEquals(
-      List.of(1, "ServiceJourney ENT:ServiceJourney:2"),
+      List.of("ServiceJourney ENT:ServiceJourney:2"),
       Arrays.asList(validationIssues.get(0).arguments())
     );
   }
@@ -108,7 +120,7 @@ class ValidateNoPublicationAttributeTest {
 
     assertEquals(1, validationIssues.size());
     ValidationIssue validationIssue = validationIssues.get(0);
-    assertEquals(List.of(1, "Line"), Arrays.asList(validationIssue.arguments()));
+    assertEquals(List.of("Line"), Arrays.asList(validationIssue.arguments()));
     assertEquals("(N/A)", validationIssue.dataLocation().getObjectId());
   }
 

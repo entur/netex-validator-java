@@ -2,10 +2,12 @@ package org.entur.netex.validation.validator.xpath.rules;
 
 import static org.entur.netex.validation.validator.Severity.WARNING;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.sf.saxon.s9api.QName;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.s9api.XPathSelector;
+import net.sf.saxon.s9api.XdmItem;
 import net.sf.saxon.s9api.XdmNode;
 import net.sf.saxon.s9api.XdmValue;
 import org.entur.netex.validation.exception.NetexValidationException;
@@ -26,9 +28,7 @@ import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
  * services (see {@link ValidateRestrictedPublicationOnServiceJourney}). The message therefore only
  * states that NeTEx 2.0 does not define the attribute, and does not ask for its removal.
  * <p>
- * A single file can carry the attribute on thousands of elements. At most one issue is reported
- * per file, with the number of matching elements and the first one in document order. The issue
- * is located at this first element.
+ * One issue is reported for each element that carries the attribute.
  */
 public class ValidateNoPublicationAttribute extends AbstractXPathValidationRule {
 
@@ -37,7 +37,7 @@ public class ValidateNoPublicationAttribute extends AbstractXPathValidationRule 
   static final ValidationRule RULE = new ValidationRule(
     CODE,
     "NeTEx 2 compatibility - publication attribute",
-    "%d element(s) have a publication attribute, which NeTEx 2.0 does not define (first: %s)",
+    "%s has a publication attribute, which NeTEx 2.0 does not define",
     WARNING
   );
 
@@ -47,19 +47,18 @@ public class ValidateNoPublicationAttribute extends AbstractXPathValidationRule 
 
   @Override
   public List<ValidationIssue> validate(XPathRuleValidationContext validationContext) {
-    XdmValue nodes = selectElementsWithPublicationAttribute(validationContext);
-    if (nodes.isEmpty()) {
-      return List.of();
+    List<ValidationIssue> validationIssues = new ArrayList<>();
+    for (XdmItem item : selectElementsWithPublicationAttribute(validationContext)) {
+      XdmNode node = (XdmNode) item;
+      validationIssues.add(
+        new ValidationIssue(
+          RULE,
+          getXdmNodeLocation(validationContext.getFileName(), node),
+          describe(node)
+        )
+      );
     }
-    XdmNode firstNode = (XdmNode) nodes.itemAt(0);
-    return List.of(
-      new ValidationIssue(
-        RULE,
-        getXdmNodeLocation(validationContext.getFileName(), firstNode),
-        nodes.size(),
-        describe(firstNode)
-      )
-    );
+    return validationIssues;
   }
 
   private static XdmValue selectElementsWithPublicationAttribute(
