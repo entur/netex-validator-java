@@ -52,6 +52,16 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
     ValidateDataSourceRefInSameFile.CODE;
 
   /**
+   * In 1.16, ResourceFrame/vehicles (vehiclesInFrame_RelStructure) accepts a choice of
+   * TrainElement and Vehicle. In 2.0 it accepts only Vehicle: TrainElement belongs in
+   * ResourceFrame/trainElementTypes (trainElementTypesInFrame_RelStructure, together with
+   * TractiveElementType and TrailingElementType).
+   * <p>
+   * One issue is reported for each TrainElement.
+   */
+  public static final String CODE_NETEX_2_COMPATIBILITY_6 = "NETEX_2_COMPATIBILITY_6";
+
+  /**
    * From NeTEx 1.15 onwards, including 2.0, VehicleType uses the element order of
    * TransportTypePropertiesGroup, where EuroClass comes before ReversingDirection and
    * SelfPropelled. The order of VehicleTypePropertiesGroup, used in 1.13 and 1.14, places
@@ -98,6 +108,15 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
         )
       )
       .withRule(new ValidateDataSourceRefInSameFile())
+      .withRule(
+        new ValidateNotExist(
+          ".//ResourceFrame/vehicles/TrainElement",
+          CODE_NETEX_2_COMPATIBILITY_6,
+          "NeTEx 2 compatibility - TrainElement in vehicles",
+          "TrainElement is declared in ResourceFrame/vehicles. NeTEx 2.0 accepts only Vehicle there; TrainElement belongs in ResourceFrame/trainElementTypes",
+          Severity.WARNING
+        )
+      )
       .withRule(
         new ValidateNotExist(
           ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled]]",
