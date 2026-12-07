@@ -14,6 +14,7 @@ import org.entur.netex.validation.validator.xpath.rules.ValidateDuplicatedTimeta
 import org.entur.netex.validation.validator.xpath.rules.ValidateInconsistentNumberOfTimetablePassingTimes;
 import org.entur.netex.validation.validator.xpath.rules.ValidateNotExist;
 import org.entur.netex.validation.validator.xpath.rules.ValidateRestrictedPublicationOnServiceJourney;
+import org.entur.netex.validation.validator.xpath.rules.ValidateSchoolBusWithoutRestrictedPublicationOnServiceJourney;
 
 /**
  * Construct a validation tree builder for TimetableFrames.
@@ -194,6 +195,9 @@ public class DefaultTimetableFrameValidationTreeFactory implements ValidationTre
         )
       )
       .withRuleForLineFile(new ValidateRestrictedPublicationOnServiceJourney())
+      .withRuleForLineFile(
+        new ValidateSchoolBusWithoutRestrictedPublicationOnServiceJourney()
+      )
       .withRuleForLineFile(
         new ValidateNotExist(
           "vehicleJourneys/DatedServiceJourney[not(OperatingDayRef)]",

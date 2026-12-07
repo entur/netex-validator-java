@@ -39,7 +39,8 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
    * default value and has no effect.
    * <p>
    * publication="restricted" is still needed in NeTEx 1.x to restrict the publication of school bus
-   * services (see {@link org.entur.netex.validation.validator.xpath.rules.ValidateRestrictedPublicationOnServiceJourney}).
+   * services (see {@link org.entur.netex.validation.validator.xpath.rules.ValidateRestrictedPublicationOnServiceJourney}
+   * and {@link org.entur.netex.validation.validator.xpath.rules.ValidateSchoolBusWithoutRestrictedPublicationOnServiceJourney}).
    * The message therefore only states that NeTEx 2.0 does not define the attribute, and does not
    * ask for its removal.
    * <p>
