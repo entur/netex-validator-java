@@ -41,7 +41,7 @@ class ValidateSupportedNetexVersionTest {
     );
 
     assertEquals(1, issues.size());
-    ValidationIssue issue = issues.getFirst();
+    ValidationIssue issue = issues.get(0);
     assertEquals("UNSUPPORTED_NETEX_VERSION", issue.rule().code());
     assertEquals(Severity.CRITICAL, issue.rule().severity());
     assertTrue(
@@ -62,7 +62,7 @@ class ValidateSupportedNetexVersionTest {
     );
 
     assertEquals(1, issues.size());
-    assertEquals("UNSUPPORTED_NETEX_VERSION", issues.getFirst().rule().code());
+    assertEquals("UNSUPPORTED_NETEX_VERSION", issues.get(0).rule().code());
   }
 
   /** A declared schema version whose major version is above the latest supported one. */
@@ -74,7 +74,7 @@ class ValidateSupportedNetexVersionTest {
     );
 
     assertEquals(1, issues.size(), "Expected exactly one issue for: " + schemaVersion);
-    ValidationIssue issue = issues.getFirst();
+    ValidationIssue issue = issues.get(0);
     assertEquals("UNSUPPORTED_NETEX_MAJOR_VERSION", issue.rule().code());
     assertEquals(Severity.CRITICAL, issue.rule().severity());
     assertTrue(
@@ -103,7 +103,7 @@ class ValidateSupportedNetexVersionTest {
     );
 
     assertEquals(1, issues.size());
-    assertEquals("UNSUPPORTED_NETEX_MAJOR_VERSION", issues.getFirst().rule().code());
+    assertEquals("UNSUPPORTED_NETEX_MAJOR_VERSION", issues.get(0).rule().code());
   }
 
   /**
@@ -154,7 +154,7 @@ class ValidateSupportedNetexVersionTest {
       "UNSUPPORTED_NETEX_MAJOR_VERSION",
       new ValidateSupportedNetexVersion(1)
         .validate(contextFor(versionAttribute))
-        .getFirst()
+        .get(0)
         .rule()
         .code()
     );
@@ -162,7 +162,7 @@ class ValidateSupportedNetexVersionTest {
       "UNSUPPORTED_NETEX_VERSION",
       new ValidateSupportedNetexVersion(2)
         .validate(contextFor(versionAttribute))
-        .getFirst()
+        .get(0)
         .rule()
         .code()
     );
@@ -191,7 +191,7 @@ class ValidateSupportedNetexVersionTest {
       );
 
     assertEquals(1, issues.size());
-    assertEquals("UNSUPPORTED_NETEX_MAJOR_VERSION", issues.getFirst().rule().code());
+    assertEquals("UNSUPPORTED_NETEX_MAJOR_VERSION", issues.get(0).rule().code());
   }
 
   private static ValidationTree rootTreeWithRule() {
