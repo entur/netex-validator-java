@@ -126,7 +126,7 @@ ${VEHICLE_TYPES}
     assertEquals(Severity.WARNING, validationIssue.rule().severity());
     assertEquals("ENT:VehicleType:1", validationIssue.dataLocation().getObjectId());
     assertEquals(
-      "EuroClass must come before ReversingDirection and SelfPropelled in VehicleType from NeTEx 1.15 onwards, including 2.0",
+      "EuroClass must come before ReversingDirection, SelfPropelled and TypeOfFuel in VehicleType from NeTEx 1.15 onwards, including 2.0",
       validationIssue.message()
     );
   }
@@ -147,6 +147,44 @@ ${VEHICLE_TYPES}
       "ENT:VehicleType:1",
       validationIssues.get(0).dataLocation().getObjectId()
     );
+  }
+
+  @Test
+  void testEuroClassAfterTypeOfFuel() {
+    List<ValidationIssue> validationIssues = validateVehicleTypes(
+      """
+      <VehicleType id="ENT:VehicleType:1" version="1">
+        <Name>Bus</Name>
+        <Description>Bus</Description>
+        <PrivateCode>1</PrivateCode>
+        <TypeOfFuel>diesel</TypeOfFuel>
+        <EuroClass>Euro 6</EuroClass>
+        <LowFloor>true</LowFloor>
+        <HasLiftOrRamp>false</HasLiftOrRamp>
+      </VehicleType>
+      """
+    );
+
+    assertEquals(1, validationIssues.size());
+    assertEquals(
+      "ENT:VehicleType:1",
+      validationIssues.get(0).dataLocation().getObjectId()
+    );
+  }
+
+  @Test
+  void testEuroClassBeforeTypeOfFuel() {
+    List<ValidationIssue> validationIssues = validateVehicleTypes(
+      """
+      <VehicleType id="ENT:VehicleType:1" version="1">
+        <PrivateCode>1</PrivateCode>
+        <EuroClass>Euro 6</EuroClass>
+        <TypeOfFuel>diesel</TypeOfFuel>
+      </VehicleType>
+      """
+    );
+
+    assertTrue(validationIssues.isEmpty());
   }
 
   @Test
