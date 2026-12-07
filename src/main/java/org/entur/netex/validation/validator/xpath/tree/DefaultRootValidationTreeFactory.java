@@ -71,9 +71,9 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
 
   /**
    * From NeTEx 1.15 onwards, including 2.0, VehicleType uses the element order of
-   * TransportTypePropertiesGroup, where EuroClass comes before ReversingDirection and
-   * SelfPropelled. The order of VehicleTypePropertiesGroup, used in 1.13 and 1.14, places
-   * EuroClass after them.
+   * TransportTypePropertiesGroup, where EuroClass comes before ReversingDirection,
+   * SelfPropelled and TypeOfFuel. The order of VehicleTypePropertiesGroup, used in 1.13 and
+   * 1.14, places EuroClass after them.
    */
   public static final String CODE_NETEX_2_COMPATIBILITY_7 = "NETEX_2_COMPATIBILITY_7";
 
@@ -134,10 +134,10 @@ public class DefaultRootValidationTreeFactory implements ValidationTreeFactory {
       .withRule(new ValidateDataSourceRefAttribute())
       .withRule(
         new ValidateNotExist(
-          ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled]]",
+          ".//VehicleType[EuroClass[preceding-sibling::ReversingDirection or preceding-sibling::SelfPropelled or preceding-sibling::TypeOfFuel]]",
           CODE_NETEX_2_COMPATIBILITY_7,
           "NeTEx 2 compatibility - EuroClass position in VehicleType",
-          "EuroClass must come before ReversingDirection and SelfPropelled in VehicleType from NeTEx 1.15 onwards, including 2.0",
+          "EuroClass must come before ReversingDirection, SelfPropelled and TypeOfFuel in VehicleType from NeTEx 1.15 onwards, including 2.0",
           Severity.WARNING
         )
       )
