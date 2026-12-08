@@ -1,13 +1,9 @@
 package org.entur.netex.validation.validator.xpath.rules;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
-import java.util.stream.Collectors;
-import net.sf.saxon.s9api.QName;
 import net.sf.saxon.s9api.XdmNode;
 import org.entur.netex.validation.validator.DataLocation;
 import org.entur.netex.validation.validator.Severity;
@@ -49,17 +45,6 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
     Severity.CRITICAL
   );
 
-  private static final QName VERSION_ATTRIBUTE = new QName("version");
-
-  /**
-   * The versions a file may declare, from the schemas netex-java-model ships. The enum names the
-   * schema folder, so only the numeric part is kept: {@code 1.04beta} is declared as {@code 1.04}.
-   */
-  private static final Set<String> AVAILABLE_SCHEMA_VERSIONS = Arrays
-    .stream(NeTExValidator.NetexVersion.values())
-    .map(netexVersion -> netexVersion.toString().replaceAll("[^0-9.]", ""))
-    .collect(Collectors.toUnmodifiableSet());
-
   private final int latestSupportedMajorVersion;
   private final Set<String> availableSchemaVersions;
 
@@ -67,7 +52,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
    * @param latestSupportedMajorVersion highest NeTEx major version to accept.
    */
   public ValidateSupportedNetexVersion(int latestSupportedMajorVersion) {
-    this(latestSupportedMajorVersion, AVAILABLE_SCHEMA_VERSIONS);
+    this(latestSupportedMajorVersion, DeclaredNetexVersion.AVAILABLE_SCHEMA_VERSIONS);
   }
 
   /** Package-private: lets a test supply a schema set netex-java-model does not ship. */
@@ -83,71 +68,44 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
   public List<ValidationIssue> validate(XPathRuleValidationContext validationContext) {
     Objects.requireNonNull(validationContext);
     XdmNode publicationDelivery = validationContext.getXmlNode();
-    String versionAttribute = publicationDelivery.getAttributeValue(VERSION_ATTRIBUTE);
     DataLocation location = getXdmNodeLocation(
       validationContext.getFileName(),
       publicationDelivery
     );
 
-    Optional<String> schemaVersion = schemaVersionSegment(versionAttribute);
-    if (schemaVersion.isEmpty()) {
+    Optional<DeclaredNetexVersion> declaredVersion = DeclaredNetexVersion.of(
+      publicationDelivery
+    );
+    if (declaredVersion.isEmpty()) {
       return List.of();
     }
+    DeclaredNetexVersion schemaVersion = declaredVersion.get();
 
     // A major version above the latest supported one, whatever schemas are available.
-    OptionalInt majorVersion = majorVersion(schemaVersion.get());
-    if (
-      majorVersion.isPresent() && majorVersion.getAsInt() > latestSupportedMajorVersion
-    ) {
+    if (schemaVersion.isMajorVersionAbove(latestSupportedMajorVersion)) {
       return List.of(
         new ValidationIssue(
           UNSUPPORTED_MAJOR_VERSION_RULE,
           location,
-          schemaVersion.get(),
+          schemaVersion.version(),
           latestSupportedMajorVersion
         )
       );
     }
 
     // A declared version netex-java-model ships no schema for.
-    if (!availableSchemaVersions.contains(schemaVersion.get())) {
+    if (!availableSchemaVersions.contains(schemaVersion.version())) {
       return List.of(
         new ValidationIssue(
           UNSUPPORTED_VERSION_RULE,
           location,
-          schemaVersion.get(),
+          schemaVersion.version(),
           NeTExValidator.LATEST
         )
       );
     }
 
     return List.of();
-  }
-
-  /**
-   * The first of exactly three colon-separated segments, as in
-   * {@code "1.15:NO-NeTEx-networktimetable:1.5"}. Same split as
-   * {@code NetexSchemaRepository.getSchemaVersion}, so a version this cannot read is one the schema
-   * validation cannot select a schema for either.
-   */
-  private static Optional<String> schemaVersionSegment(String versionAttribute) {
-    if (versionAttribute == null) {
-      return Optional.empty();
-    }
-    String[] segments = versionAttribute.split(":");
-    return segments.length == 3 ? Optional.of(segments[0]) : Optional.empty();
-  }
-
-  /**
-   * The major version: 1 for {@code "1.16.1"}, 2 for {@code "2.0"}. The limit keeps the leading
-   * empty string, which {@code split} would otherwise drop, leaving an empty array for {@code "."}.
-   */
-  private static OptionalInt majorVersion(String schemaVersion) {
-    try {
-      return OptionalInt.of(Integer.parseInt(schemaVersion.split("\\.", 2)[0]));
-    } catch (NumberFormatException e) {
-      return OptionalInt.empty();
-    }
   }
 
   @Override
