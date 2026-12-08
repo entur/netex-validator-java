@@ -63,8 +63,8 @@ class DeclaredNetexVersionTest {
   }
 
   /**
-   * The enum value names the schema folder, so only the numeric part is kept: the
-   * {@code 1.04beta} schema is declared by a file as {@code 1.04}.
+   * The version the enum carries is not always one a file can declare, so only the numeric part is
+   * kept: the enum carries {@code 1.04beta}, and a file declares {@code 1.04}.
    */
   @ParameterizedTest
   @CsvSource({ "V1_0_4beta, 1.04", "v1_15, 1.15", "v1_16, 1.16" })

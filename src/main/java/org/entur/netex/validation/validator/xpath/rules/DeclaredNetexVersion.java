@@ -37,10 +37,10 @@ record DeclaredNetexVersion(String version) {
   }
 
   /**
-   * The version a file declares for one of the schemas netex-java-model ships. The enum value names
-   * the schema folder rather than the version a file declares, and the two differ for the oldest
-   * one - the {@code 1.04beta} schema is declared as {@code 1.04} - so only the numeric part is
-   * kept.
+   * The version a file declares for one of the schemas netex-java-model ships. {@code toString()}
+   * returns the version the enum carries, and for the oldest schema that is {@code 1.04beta},
+   * which is not a version any file declares - a file declares {@code 1.04}. Only the numeric part
+   * is therefore kept.
    */
   static DeclaredNetexVersion of(NeTExValidator.NetexVersion schemaVersion) {
     String numericPart = schemaVersion.toString().replaceAll("[^0-9.]", "");
