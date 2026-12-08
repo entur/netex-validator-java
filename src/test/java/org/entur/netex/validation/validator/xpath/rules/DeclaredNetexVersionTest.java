@@ -8,11 +8,11 @@ import java.util.Optional;
 import java.util.Set;
 import net.sf.saxon.s9api.XdmNode;
 import org.entur.netex.validation.test.xpath.support.XPathTestSupport;
+import org.entur.netex2.validation.NeTExValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.rutebanken.netex.validation.NeTExValidator;
 
 class DeclaredNetexVersionTest {
 

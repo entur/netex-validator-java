@@ -22,19 +22,20 @@ class ValidateSupportedNetexVersionTest {
   private final ValidateSupportedNetexVersion validateSupportedNetexVersion =
     new ValidateSupportedNetexVersion(LATEST_SUPPORTED_MAJOR_VERSION);
 
-  /**
-   * Versions there is a schema for. {@code 1.04} is how the {@code 1.04beta} schema is declared, and
-   * {@code 1.16.1} is a schema {@code NetexSchemaRepository} has no case for but which exists.
-   */
+  /** Versions there is a schema for. {@code 1.04} is how the {@code 1.04beta} schema is declared. */
   @ParameterizedTest
-  @ValueSource(strings = { "1.04", "1.08", "1.13", "1.15", "1.16", "1.16.1" })
+  @ValueSource(strings = { "1.04", "1.08", "1.13", "1.15", "1.16" })
   void aVersionThereIsASchemaForIsAccepted(String schemaVersion) {
     assertEquals(List.of(), validate(schemaVersion + ":NO-NeTEx-networktimetable:1.5"));
   }
 
-  /** Supported major version, no schema. Above the latest supported, the other code applies. */
+  /**
+   * Supported major version, no schema. Above the latest supported, the other code applies.
+   * {@code 1.16.1} is not a version netex2-java-model has a schema entry for: its {@code 1.16}
+   * entry is the only one for that release.
+   */
   @ParameterizedTest
-  @ValueSource(strings = { "1.17", "1.5" })
+  @ValueSource(strings = { "1.17", "1.5", "1.16.1" })
   void aVersionThereIsNoSchemaForIsReported(String schemaVersion) {
     List<ValidationIssue> issues = validate(
       schemaVersion + ":NO-NeTEx-networktimetable:1.5"
@@ -147,8 +148,8 @@ class ValidateSupportedNetexVersionTest {
   }
 
   /**
-   * Raising the ceiling to 2 stops it firing for a NeTEx 2 file; the schema check then reports it,
-   * since no 2.0 schema exists.
+   * Raising the ceiling to 2 stops it firing for a NeTEx 2 file; the schema check then accepts it,
+   * since there is a 2.0 schema.
    */
   @Test
   void theLatestSupportedMajorVersionIsConfigurable() {
@@ -163,12 +164,8 @@ class ValidateSupportedNetexVersionTest {
         .code()
     );
     assertEquals(
-      "UNSUPPORTED_NETEX_VERSION",
-      new ValidateSupportedNetexVersion(2)
-        .validate(contextFor(versionAttribute))
-        .get(0)
-        .rule()
-        .code()
+      List.of(),
+      new ValidateSupportedNetexVersion(2).validate(contextFor(versionAttribute))
     );
   }
 

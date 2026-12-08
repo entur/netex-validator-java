@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import net.sf.saxon.s9api.QName;
 import net.sf.saxon.s9api.XdmNode;
-import org.rutebanken.netex.validation.NeTExValidator;
+import org.entur.netex2.validation.NeTExValidator;
 
 /**
  * The NeTEx schema version a PublicationDelivery declares: {@code "1.15"} in
