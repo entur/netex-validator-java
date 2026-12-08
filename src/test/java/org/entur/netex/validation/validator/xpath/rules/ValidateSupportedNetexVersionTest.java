@@ -65,9 +65,13 @@ class ValidateSupportedNetexVersionTest {
     assertEquals("UNSUPPORTED_NETEX_VERSION", issues.get(0).rule().code());
   }
 
-  /** A declared schema version whose major version is above the latest supported one. */
+  /**
+   * A declared schema version whose major version is above the latest supported one. Only the
+   * first part has to be a number, so {@code "2.x"} is a NeTEx 2 file even though the version as a
+   * whole cannot be ordered against another.
+   */
   @ParameterizedTest
-  @ValueSource(strings = { "2", "2.0", "3.1", "205" })
+  @ValueSource(strings = { "2", "2.0", "3.1", "205", "2.x" })
   void aMajorVersionAboveTheLatestSupportedIsReported(String schemaVersion) {
     List<ValidationIssue> issues = validate(
       schemaVersion + ":NO-NeTEx-networktimetable:1.5"
