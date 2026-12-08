@@ -94,6 +94,42 @@ class ValidateSupportedNetexVersionTest {
     );
   }
 
+  /**
+   * The version named as the most recent supported one stays within the supported major versions,
+   * although there is a NeTEx 2 schema.
+   */
+  @Test
+  void theMostRecentSupportedVersionRespectsTheLatestSupportedMajorVersion() {
+    assertEquals(
+      "NeTEx version 1.17 is not supported. The most recent supported NeTEx version is 1.16",
+      validate("1.17:NO-NeTEx-networktimetable:1.5").get(0).message()
+    );
+    assertEquals(
+      "NeTEx version 1.17 is not supported. The most recent supported NeTEx version is 2.0",
+      new ValidateSupportedNetexVersion(2)
+        .validate(contextFor("1.17:NO-NeTEx-networktimetable:1.5"))
+        .get(0)
+        .message()
+    );
+  }
+
+  /** Versions are ordered as numbers, so 1.9 is not more recent than 1.16. */
+  @Test
+  void theMostRecentSupportedVersionIsOrderedNumerically() {
+    ValidateSupportedNetexVersion rule = new ValidateSupportedNetexVersion(
+      LATEST_SUPPORTED_MAJOR_VERSION,
+      Set.of("1.04", "1.9", "1.16", "2.0")
+    );
+
+    assertTrue(
+      rule
+        .validate(contextFor("1.17:NO-NeTEx-networktimetable:1.5"))
+        .get(0)
+        .message()
+        .endsWith("NeTEx version is 1.16")
+    );
+  }
+
   /** A refused major version stays refused when a schema for it is available. */
   @Test
   void aRefusedVersionIsStillReportedWhenASchemaForItExists() {

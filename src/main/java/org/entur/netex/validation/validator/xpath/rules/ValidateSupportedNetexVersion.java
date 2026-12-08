@@ -1,5 +1,6 @@
 package org.entur.netex.validation.validator.xpath.rules;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -47,6 +48,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
 
   private final int latestSupportedMajorVersion;
   private final Set<String> availableSchemaVersions;
+  private final String latestSupportedVersion;
 
   /**
    * @param latestSupportedMajorVersion highest NeTEx major version to accept.
@@ -62,6 +64,31 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
   ) {
     this.latestSupportedMajorVersion = latestSupportedMajorVersion;
     this.availableSchemaVersions = Set.copyOf(availableSchemaVersions);
+    this.latestSupportedVersion =
+      latestSupportedVersion(latestSupportedMajorVersion, this.availableSchemaVersions);
+  }
+
+  /**
+   * The most recent version there is a schema for within the supported major versions, which is
+   * the version to name to a data provider: with NeTEx 1 as the latest supported major version it
+   * is {@code 1.16}, whatever NeTEx 2 schemas are available. When there is no such schema, the
+   * major version itself is all there is to name.
+   */
+  private static String latestSupportedVersion(
+    int latestSupportedMajorVersion,
+    Set<String> availableSchemaVersions
+  ) {
+    return availableSchemaVersions
+      .stream()
+      .filter(version -> NetexVersionNumber.parse(version).isPresent())
+      .filter(version ->
+        NetexVersionNumber.parse(version).orElseThrow().major() <=
+        latestSupportedMajorVersion
+      )
+      .max(
+        Comparator.comparing(version -> NetexVersionNumber.parse(version).orElseThrow())
+      )
+      .orElse(String.valueOf(latestSupportedMajorVersion));
   }
 
   @Override
@@ -100,7 +127,7 @@ public class ValidateSupportedNetexVersion extends AbstractXPathValidationRule {
           UNSUPPORTED_VERSION_RULE,
           location,
           schemaVersion.version(),
-          NeTExValidator.LATEST
+          latestSupportedVersion
         )
       );
     }
