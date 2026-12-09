@@ -8,10 +8,10 @@ import org.entur.netex.validation.test.xpath.support.TestValidationContextBuilde
 import org.entur.netex.validation.validator.Severity;
 import org.entur.netex.validation.validator.ValidationIssue;
 import org.entur.netex.validation.validator.xpath.XPathRuleValidationContext;
+import org.entur.netex2.validation.NeTExValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.rutebanken.netex.validation.NeTExValidator;
 
 class ValidateMinimumNetexVersionTest {
 

@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - upgrade_netex_2_0
   pull_request:
     branches:
       - main
@@ -27,7 +28,7 @@ jobs:
           wget https://raw.githubusercontent.com/entur/ror-maven-settings/master/.m2/settings_release_maven_central.xml -O .github/workflows/settings.xml
       - uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17.0.21+9
+          java-version: 21
           distribution: temurin
       - name: Cache Maven dependencies
         uses: actions/cache@v6.1.0
@@ -73,13 +74,13 @@ jobs:
     name: Publish snapshot to Maven Central
     # Only publish SNAPSHOT versions: if a release/hotfix workflow fails half-way, main may be left
     # with a release version, and publishing it from here would attempt a duplicate release.
-    if: github.repository_owner == 'entur' && github.event_name == 'push' && github.ref == 'refs/heads/main' && endsWith(needs.maven-package.outputs.version, '-SNAPSHOT')
+    if: github.repository_owner == 'entur' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/upgrade_netex_2_0') && endsWith(needs.maven-package.outputs.version, '-SNAPSHOT')
     needs: [maven-package]
     uses: ./.github/workflows/maven-jreleaser-release.yml
     with:
       version: ${{ needs.maven-package.outputs.version }}
       snapshot: true
       skip_version_update: true
-      java_version: "17"
+      java_version: "21"
       java_distribution: temurin
     secrets: inherit

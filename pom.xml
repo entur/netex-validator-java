@@ -6,7 +6,7 @@
 
     <groupId>org.entur</groupId>
     <artifactId>netex-validator-java</artifactId>
-    <version>12.5.1-SNAPSHOT</version>
+    <version>13.0.0-SNAPSHOT</version>
 
     <name>netex-validator-java</name>
     <description>Library for validating NeTEx datasets against the Nordic NeTEx Profile.</description>
@@ -46,10 +46,10 @@
     <properties>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <jdk.version>17</jdk.version>
+        <jdk.version>21</jdk.version>
 
-        <netex-java-model.version>2.0.16.3</netex-java-model.version>
-        <netex-parser-java.version>4.0.22</netex-parser-java.version>
+        <netex2-java-model.version>3.0.0</netex2-java-model.version>
+        <netex-parser-java.version>5.0.7</netex-parser-java.version>
         <saxon.version>13.1</saxon.version>
         <geotools.version>33.0</geotools.version>
         <snakeyaml.version>2.7</snakeyaml.version>
@@ -90,8 +90,8 @@
 
         <!-- empty argLine property, the value is set up by Jacoco during unit tests execution -->
         <argLine/>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
 
 
         <!-- GPG configuration for jar signing-->
@@ -103,8 +103,8 @@
     <dependencies>
         <dependency>
             <groupId>org.entur</groupId>
-            <artifactId>netex-java-model</artifactId>
-            <version>${netex-java-model.version}</version>
+            <artifactId>netex2-java-model</artifactId>
+            <version>${netex2-java-model.version}</version>
         </dependency>
         <dependency>
             <groupId>org.entur</groupId>
@@ -515,7 +515,7 @@
             </activation>
 
             <properties>
-                <jdk.version>17</jdk.version>
+                <jdk.version>21</jdk.version>
             </properties>
 
             <build>

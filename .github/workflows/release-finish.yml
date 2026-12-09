@@ -54,7 +54,7 @@ jobs:
 
       - uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
 
       - name: Get release version
@@ -118,7 +118,7 @@ jobs:
 
       - uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
           cache: maven
 
@@ -206,7 +206,7 @@ jobs:
 
       - uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
 
       - name: Calculate next development version
