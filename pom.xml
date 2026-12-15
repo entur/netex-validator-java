@@ -51,7 +51,7 @@
         <netex2-java-model.version>3.0.0</netex2-java-model.version>
         <netex-parser-java.version>5.0.7</netex-parser-java.version>
         <saxon.version>13.1</saxon.version>
-        <geotools.version>33.0</geotools.version>
+        <geotools.version>35.2</geotools.version>
         <snakeyaml.version>2.7</snakeyaml.version>
         <slf4j.version>2.0.20</slf4j.version>
         <jspecify.version>1.0.1</jspecify.version>
