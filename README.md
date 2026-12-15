@@ -294,17 +294,16 @@ Options:
 
 ## Releasing
 
-Merging to `main` does not create a release. Every push to `main` publishes the current `-SNAPSHOT` version to the [Maven Central snapshot repository](https://central.sonatype.com/repository/maven-snapshots) (and moves the `early-access` git tag).
+[![Maven Central](https://img.shields.io/maven-central/v/org.entur/netex-validator-java)](https://central.sonatype.com/artifact/org.entur/netex-validator-java)
 
-Releases to Maven Central are triggered on demand from the GitHub Actions tab:
+Pushes to `main` only build. To publish a release to Maven Central, open
+[Actions > Release to Maven Central](https://github.com/entur/netex-validator-java/actions/workflows/release.yml),
+click **Run workflow** and choose the increment:
 
-1. **Release Start**: creates the branch `release/X.Y.Z` from `main` and sets the version to `X.Y.Z` (by default the current version without `-SNAPSHOT`, or the version given as input).
-2. Optionally check the release branch. The ror workflow summary says that merging the branch triggers the release. It does not: run **Release Finish** instead.
-3. **Release Finish** (input: `release/X.Y.Z`): tags `vX.Y.Z`, publishes to Maven Central, merges the release branch into `main`, bumps `main` to the next `-SNAPSHOT` version (patch increment by default; minor, major or an explicit version can be chosen) and deletes the release branch. These pushes use the workflow token, so CI does not run on them: the new `-SNAPSHOT` is published at the next push to `main`. If publishing succeeded but a later step failed, run it again with `skip_publish` checked.
+| From `1.2.3-SNAPSHOT` | Releases | Next version |
+|---|---|---|
+| `patch` (default) | 1.2.3 | 1.2.4-SNAPSHOT |
+| `minor` | 1.3.0 | 1.3.1-SNAPSHOT |
+| `major` | 2.0.0 | 2.0.1-SNAPSHOT |
 
-Hotfixes on top of an existing release:
-
-1. **Hotfix Start** (input: base tag, e.g. `v12.1.4`; always set it, otherwise the hotfix is cut from `main`): creates `hotfix/12.1.4.1` with the version set to `12.1.4.1`. Push the fix commits to this branch.
-2. **Hotfix Finish** (input: `hotfix/12.1.4.1`): tags, publishes to Maven Central, cherry-picks the fix commits to `main` (except the version commit) and deletes the hotfix branch. Merge commits are not cherry-picked (their individual commits are). These commits are pushed with the workflow token, so CI does not run on `main` for them. If the cherry-pick fails (e.g. a conflict), either cherry-pick by hand or fix `main` and run it again with `skip_publish` checked.
-
-**Manual Release** and **Manual Hotfix** are fallbacks that publish an existing tag.
+The workflow commits both versions to `main` and tags the release. Do not change the version in `pom.xml` by hand.
