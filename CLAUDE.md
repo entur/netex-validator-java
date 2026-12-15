@@ -96,4 +96,4 @@ Shared test helpers are in `src/test/java/org/entur/netex/validation/test/` and 
 
 ## Versioning
 
-Follows [semantic versioning](https://semver.org/). Releases to Maven Central are triggered manually through the GitHub Actions workflows `Release Start` / `Release Finish` (and `Hotfix Start` / `Hotfix Finish`), which also bump the version on `main`. Pushes to `main` only publish SNAPSHOTs. See the "Releasing" section of README.md.
+Follows [semantic versioning](https://semver.org/). Pushes to `main` only build. A person releases to Maven Central with the `Release to Maven Central` workflow, which also bumps the version on `main`. See the "Releasing" section of README.md.

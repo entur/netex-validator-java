@@ -1,4 +1,4 @@
-name: Build and push
+name: Build
 on:
   push:
     branches:
@@ -8,17 +8,11 @@ on:
     branches:
       - main
 env:
-    SONATYPE_GPG_KEY_BASE64: ${{ secrets.SONATYPE_GPG_KEY_BASE64 }}
-    SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
-    SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
-    SONATYPE_GPG_KEY_PASSWORD: ${{ secrets.SONATYPE_GPG_KEY_PASSWORD }}
     NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
 jobs:
   maven-package:
     if: "!contains(github.event.head_commit.message, 'ci skip')"
     runs-on: ubuntu-26.04
-    outputs:
-      version: ${{ steps.get-version.outputs.version }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -42,12 +36,6 @@ jobs:
 
       - name: Run maven build
         run: ./mvnw package -s .github/workflows/settings.xml -PprettierCheck -Dprettier.nodePath=node -Dprettier.npmPath=npm
-      - name: Get version from pom.xml
-        id: get-version
-        run: |
-          VERSION=$(./mvnw help:evaluate -s .github/workflows/settings.xml -Dexpression=project.version -q -DforceStdout)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Detected version: $VERSION"
       - name: Sonar Scan
         env:
           SONAR_TOKEN: ${{ secrets.ENTUR_SONAR_PASSWORD }}
@@ -68,19 +56,3 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           path: target/*.jar
-  # Releases to Maven Central are triggered manually with the "Release Start" / "Release Finish"
-  # workflows. Pushes to main only publish a SNAPSHOT to the Maven Central snapshot repository.
-  publish-snapshot:
-    name: Publish snapshot to Maven Central
-    # Only publish SNAPSHOT versions: if a release/hotfix workflow fails half-way, main may be left
-    # with a release version, and publishing it from here would attempt a duplicate release.
-    if: github.repository_owner == 'entur' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/upgrade_netex_2_0') && endsWith(needs.maven-package.outputs.version, '-SNAPSHOT')
-    needs: [maven-package]
-    uses: ./.github/workflows/maven-jreleaser-release.yml
-    with:
-      version: ${{ needs.maven-package.outputs.version }}
-      snapshot: true
-      skip_version_update: true
-      java_version: "21"
-      java_distribution: temurin
-    secrets: inherit
