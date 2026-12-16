@@ -151,6 +151,7 @@ The NeTEx validator library comes with the following rule set by default:
 | DEAD_RUN_3                               |                            DeadRun missing DayType references                            |
 | DESTINATION_DISPLAY_1                    |                           DestinationDisplay missing FrontText                           |
 | DESTINATION_DISPLAY_2                    |                 DestinationDisplay missing DestinationDisplayRef on Via                  |
+| DESTINATION_DISPLAY_3                    |                DestinationDisplay missing id on DestinationDisplayVariant                |
 | FLEXIBLE_LINE_1                          |                          FlexibleLine missing FlexibleLineType                           |
 | FLEXIBLE_LINE_10                         |            FlexibleLine illegal use of both BookWhen and MinimumBookingPeriod            |
 | FLEXIBLE_LINE_11                         |  FlexibleLine BookWhen without LatestBookingTime or LatestBookingTime without BookWhen   |
