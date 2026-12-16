@@ -226,7 +226,7 @@ public class DefaultServiceFrameValidationTreeFactory implements ValidationTreeF
           CODE_DESTINATION_DISPLAY_3,
           "DestinationDisplay missing id on DestinationDisplayVariant",
           "Missing id on DestinationDisplayVariant",
-          Severity.WARNING
+          Severity.ERROR
         )
       )
       .withRuleForLineFile(
